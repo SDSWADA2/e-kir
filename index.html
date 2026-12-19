@@ -1,0 +1,3318 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Generator KIR Sekolah Otomatis — SD Negeri Sumber Waru 2</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Phosphor Icons -->
+  <script src="https://unpkg.com/@phosphor-icons/web"></script>
+  <!-- PDF.js -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <!-- SheetJS (xlsx) untuk membaca template Excel opsional -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <!-- ExcelJS untuk ekspor Excel berformat resmi -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
+  <!-- JSZip untuk ekspor paket 12 bulan -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    /* Dark Mode Overrides */
+    body.dark { background-color: #0b1120; color: #e2e8f0; }
+    body.dark .bg-white { background-color: #111827 !important; }
+    body.dark .bg-slate-50, body.dark .bg-slate-50\/60, body.dark .bg-slate-50\/70 { background-color: #1e293b !important; }
+    body.dark .bg-slate-100 { background-color: #0f172a !important; }
+    body.dark .border-slate-100, body.dark .border-slate-200, body.dark .border-slate-300 { border-color: #334155 !important; }
+    body.dark .text-slate-900, body.dark .text-slate-800 { color: #f8fafc !important; }
+    body.dark .text-slate-700, body.dark .text-slate-600 { color: #cbd5e1 !important; }
+    body.dark .text-slate-500, body.dark .text-slate-400 { color: #94a3b8 !important; }
+    body.dark input, body.dark select, body.dark textarea {
+      background-color: #0f172a !important;
+      color: #f8fafc !important;
+      border-color: #334155 !important;
+    }
+    body.dark #ba-preview-content {
+      background-color: #ffffff !important;
+      color: #0f172a !important;
+      border-radius: 0.75rem;
+    }
+    body.dark tr.hover\:bg-slate-50:hover { background-color: #1e293b !important; }
+    body.dark .divide-slate-100 > :not([hidden]) ~ :not([hidden]) { border-color: #1e293b !important; }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-900 min-h-screen flex flex-col">
+
+  <!-- Header -->
+  <header class="bg-slate-900 text-white shadow-md sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-emerald-400">
+          <i class="ph-bold ph-file-xls text-2xl"></i>
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-extrabold tracking-tight">Generator KIR Sekolah Otomatis</h1>
+          <p class="text-xs text-slate-400">SD Negeri Sumber Waru 2 • Kode Lokasi 12.13.26.08.00.00.00.00.00</p>
+        </div>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <button onclick="openAddItemModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold transition shadow-sm">
+          <i class="ph-bold ph-plus-circle text-sm"></i>
+          Tambah Barang + BA
+        </button>
+        <button onclick="openSettingsModal()" title="Pengaturan Lengkap Aplikasi & Kop Surat" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition shadow-sm">
+          <i class="ph-bold ph-gear text-sm"></i>
+          Pengaturan
+        </button>
+        <button onclick="exportBackupJson()" title="Backup Database JSON" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-white text-xs font-bold transition shadow-sm">
+          <i class="ph-bold ph-download text-sm"></i>
+          Backup .json
+        </button>
+        <label title="Restore Database JSON" class="cursor-pointer inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-white text-xs font-bold transition shadow-sm">
+          <i class="ph-bold ph-upload text-sm"></i>
+          Restore
+          <input type="file" accept=".json" onchange="importBackupJson(event)" class="hidden" />
+        </label>
+        <button onclick="loadSampleData()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold transition shadow-sm">
+          <i class="ph-bold ph-database text-sm"></i>
+          Muat Data Contoh (KIB 2026)
+        </button>
+        <button id="btn-toggle-dark" onclick="toggleDarkMode()" title="Ganti Tema Terang / Gelap" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-amber-300 text-xs font-bold transition shadow-sm">
+          <i id="icon-dark-mode" class="ph-bold ph-moon text-sm"></i>
+          <span id="label-dark-mode">Dark Mode</span>
+        </button>
+        <button onclick="exportToExcel()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition shadow-sm">
+          <i class="ph-bold ph-download-simple text-sm"></i>
+          Unduh .xlsx
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- Panel Pengaturan Cepat: Periode Bulan (Jan–Des) & Penanda Tangan -->
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-slate-100 pb-3">
+        <div>
+          <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+            <i class="ph-bold ph-calendar-check text-emerald-600"></i>
+            Periode KIR (Januari – Desember) &amp; Penanda Tangan
+          </h2>
+          <p class="text-xs text-slate-500 mt-0.5">Pengaturan otomatis tersimpan di browser (<code>localStorage</code>) dan diterapkan ke semua <span id="sheet-count-header">9</span> sheet Excel (termasuk <code>BERITA ACARA</code>).</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="exportToExcel()" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-sm transition">
+            <i class="ph-bold ph-download-simple text-sm"></i>
+            Unduh KIR Bulan Terpilih (.xlsx)
+          </button>
+          <button onclick="exportAll12MonthsZip()" id="btn-export-zip" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shadow-sm transition">
+            <i class="ph-bold ph-file-zip text-sm text-amber-400"></i>
+            Unduh Paket 12 Bulan (.zip)
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <!-- Periode, Tanggal & Nomor BA -->
+        <div class="lg:col-span-5 bg-slate-50 rounded-xl p-4 border border-slate-200 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <p class="text-xs font-bold uppercase tracking-wider text-slate-600">Periode Laporan</p>
+            <label class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-700 cursor-pointer">
+              <input id="quick-auto-eom" type="checkbox" checked onchange="syncPeriodSettings(true)" class="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500" />
+              Tanggal akhir bulan otomatis
+            </label>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Bulan</label>
+              <select id="quick-bulan" onchange="syncPeriodSettings(true)" class="w-full px-2.5 py-1.5 text-xs font-semibold border border-slate-300 rounded-lg bg-white focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                <option value="0">Januari</option>
+                <option value="1">Februari</option>
+                <option value="2">Maret</option>
+                <option value="3">April</option>
+                <option value="4">Mei</option>
+                <option value="5">Juni</option>
+                <option value="6">Juli</option>
+                <option value="7">Agustus</option>
+                <option value="8">September</option>
+                <option value="9">Oktober</option>
+                <option value="10">November</option>
+                <option value="11" selected>Desember</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Tahun</label>
+              <input id="quick-tahun" type="number" min="2000" max="2100" value="2026" onchange="syncPeriodSettings(true)" oninput="syncPeriodSettings(true)" class="w-full px-2.5 py-1.5 text-xs font-semibold border border-slate-300 rounded-lg bg-white focus:ring-2 focus:ring-emerald-500 focus:outline-none" />
+            </div>
+            <div class="col-span-2 sm:col-span-1">
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Kota TTD</label>
+              <input id="quick-kota" type="text" value="Pamekasan" oninput="syncPeriodSettings(false)" class="w-full px-2.5 py-1.5 text-xs font-semibold border border-slate-300 rounded-lg bg-white focus:ring-2 focus:ring-emerald-500 focus:outline-none" />
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Tanggal pada Dokumen</label>
+              <input id="quick-tanggal-full" type="text" value="Pamekasan, 31 Desember 2026" oninput="syncPeriodSettings(false, true)" class="w-full px-3 py-1.5 text-xs font-mono font-semibold text-emerald-800 border border-emerald-300 rounded-lg bg-emerald-50/50 focus:ring-2 focus:ring-emerald-500 focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Nomor Berita Acara (Manual)</label>
+              <input id="quick-ba-nomor" type="text" value="028/165/432.301.08.10.8/2026" oninput="saveSettingsToStorage(); updateBaEffectivePreview();" placeholder="028/165/432.301.08.10.8/2026" class="w-full px-3 py-1.5 text-xs font-mono font-semibold text-blue-900 border border-blue-300 rounded-lg bg-blue-50/50 focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+            </div>
+          </div>
+          <label class="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-700 cursor-pointer">
+            <input id="quick-ba-roman-zip" type="checkbox" checked onchange="saveSettingsToStorage(); updateBaEffectivePreview();" class="rounded border-slate-300 text-blue-600 focus:ring-blue-500" />
+            Sisipkan bulan Romawi otomatis (I–XII) pada semua dokumen Berita Acara
+          </label>
+          <p id="ba-effective-preview" class="text-[10px] font-mono text-blue-700 bg-blue-50/70 border border-blue-200 rounded-md px-2 py-1"></p>
+        </div>
+
+        <!-- Penanda Tangan Kepala & Bendahara -->
+        <div class="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="bg-slate-50 rounded-xl p-4 border border-slate-200 space-y-2">
+            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Penanda Tangan Kiri (Kepala)</p>
+            <input id="quick-kepsek-jabatan" type="text" value="Kepala Sekolah SD Negeri Sumber Waru 2" oninput="syncSignerSettings()" placeholder="Jabatan Kepala" class="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg bg-white focus:ring-2 focus:ring-emerald-500 focus:outline-none" />
+            <input id="quick-kepsek-nama" type="text" value="FAUZAN" oninput="syncSignerSettings()" placeholder="Nama Kepala Sekolah" class="w-full px-2.5 py-1.5 text-xs font-semibold border border-slate-300 rounded-lg bg-white focus:ring-2 focus:ring-emerald-500 focus:outline-none" />
+            <input id="quick-kepsek-nip" type="text" value="19720602 199605 1 001" oninput="syncSignerSettings()" placeholder="NIP Kepala Sekolah" class="w-full px-2.5 py-1.5 text-xs font-mono border border-slate-300 rounded-lg bg-white focus:ring-2 focus:ring-emerald-500 focus:outline-none" />
+          </div>
+
+          <div class="bg-slate-50 rounded-xl p-4 border border-slate-200 space-y-2">
+            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Penanda Tangan Kanan (Operator / Bendahara)</p>
+            <input id="quick-bendahara-jabatan" list="list-jabatan-kanan" type="text" value="Operator / Pengurus Barang" oninput="syncSignerSettings()" placeholder="Jabatan Bendahara / Pengurus" class="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg bg-white focus:ring-2 focus:ring-emerald-500 focus:outline-none" />
+            <datalist id="list-jabatan-kanan">
+              <option value="Bendahara Barang"></option>
+              <option value="Pengurus Barang"></option>
+              <option value="Operator / Pengurus Barang"></option>
+            </datalist>
+            <input id="quick-bendahara-nama" type="text" value="SYAMSURI" oninput="syncSignerSettings()" placeholder="Nama Bendahara / Pengurus" class="w-full px-2.5 py-1.5 text-xs font-semibold border border-slate-300 rounded-lg bg-white focus:ring-2 focus:ring-emerald-500 focus:outline-none" />
+            <input id="quick-bendahara-nip" type="text" value="19840913 202221 1 010" oninput="syncSignerSettings()" placeholder="NIP Bendahara / Pengurus" class="w-full px-2.5 py-1.5 text-xs font-mono border border-slate-300 rounded-lg bg-white focus:ring-2 focus:ring-emerald-500 focus:outline-none" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Pratinjau Blok Tanda Tangan & Logo Kop Surat -->
+      <div class="rounded-xl border border-dashed border-slate-300 bg-slate-50/60 px-4 sm:px-8 py-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Logo Kop Surat &amp; Tanda Tangan Digital (Tersimpan Otomatis)</p>
+          <div class="flex flex-wrap items-center gap-2">
+            <label class="cursor-pointer inline-flex items-center gap-1 px-2 py-1 rounded-md bg-white border border-slate-300 hover:border-emerald-400 text-[10px] font-semibold text-slate-700 transition">
+              <i class="ph-bold ph-image text-emerald-600"></i> Logo Pemkab
+              <input type="file" accept="image/png,image/jpeg" onchange="handleLogoUpload(event, 'pemkab')" class="hidden" />
+            </label>
+            <label class="cursor-pointer inline-flex items-center gap-1 px-2 py-1 rounded-md bg-white border border-slate-300 hover:border-emerald-400 text-[10px] font-semibold text-slate-700 transition">
+              <i class="ph-bold ph-image text-blue-600"></i> Logo Sekolah
+              <input type="file" accept="image/png,image/jpeg" onchange="handleLogoUpload(event, 'sekolah')" class="hidden" />
+            </label>
+            <button type="button" onclick="clearLogos()" class="text-[10px] font-semibold text-rose-600 hover:underline mr-2">Hapus Logo</button>
+
+            <label class="cursor-pointer inline-flex items-center gap-1 px-2 py-1 rounded-md bg-white border border-slate-300 hover:border-emerald-400 text-[10px] font-semibold text-slate-700 transition">
+              <i class="ph-bold ph-signature text-emerald-600"></i> TTD Kepsek (PNG)
+              <input type="file" accept="image/png,image/jpeg" onchange="handleSignatureUpload(event, 'kepsek')" class="hidden" />
+            </label>
+            <label class="cursor-pointer inline-flex items-center gap-1 px-2 py-1 rounded-md bg-white border border-slate-300 hover:border-emerald-400 text-[10px] font-semibold text-slate-700 transition">
+              <i class="ph-bold ph-signature text-blue-600"></i> TTD Bendahara (PNG)
+              <input type="file" accept="image/png,image/jpeg" onchange="handleSignatureUpload(event, 'bendahara')" class="hidden" />
+            </label>
+            <button type="button" onclick="clearSignatures()" class="text-[10px] font-semibold text-rose-600 hover:underline">Hapus TTD</button>
+          </div>
+        </div>
+        <div class="flex items-center justify-between gap-4 border-b border-slate-200 pb-3 flex-wrap">
+          <div class="flex items-center gap-4 flex-wrap">
+            <div class="flex items-center gap-2 text-[10px] text-slate-500">
+              <img id="preview-logo-pemkab" class="hidden h-10 w-10 object-contain rounded border border-slate-200 bg-white p-0.5" alt="Logo Pemkab" />
+              <span id="label-logo-pemkab">Logo Pemkab: <em>belum diunggah</em></span>
+            </div>
+            <div class="flex items-center gap-2 text-[10px] text-slate-500">
+              <img id="preview-logo-sekolah" class="hidden h-10 w-10 object-contain rounded border border-slate-200 bg-white p-0.5" alt="Logo Sekolah" />
+              <span id="label-logo-sekolah">Logo Sekolah: <em>belum diunggah</em></span>
+            </div>
+          </div>
+          <span id="storage-usage-badge" class="px-2 py-0.5 rounded-full bg-slate-200/80 text-slate-700 text-[10px] font-semibold">Penyimpanan lokal: -</span>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 text-xs text-slate-800">
+          <div class="space-y-0.5">
+            <p>Mengetahui,</p>
+            <p id="preview-kepsek-jabatan" class="font-medium">Kepala Sekolah SD Negeri Sumber Waru 2</p>
+            <div class="h-12 flex items-center">
+              <img id="preview-kepsek-sig" class="hidden max-h-12 object-contain" alt="TTD Kepala Sekolah" />
+            </div>
+            <p id="preview-kepsek-nama" class="font-bold underline">FAUZAN</p>
+            <p>NIP. <span id="preview-kepsek-nip">19720602 199605 1 001</span></p>
+          </div>
+          <div class="sm:text-left sm:ml-auto sm:min-w-[230px] space-y-0.5">
+            <p id="preview-tanggal" class="font-medium">Pamekasan, 31 Desember 2026</p>
+            <p id="preview-bendahara-jabatan" class="font-medium">Operator / Pengurus Barang</p>
+            <div class="h-12 flex items-center">
+              <img id="preview-bendahara-sig" class="hidden max-h-12 object-contain" alt="TTD Bendahara" />
+            </div>
+            <p id="preview-bendahara-nama" class="font-bold underline">SYAMSURI</p>
+            <p>NIP. <span id="preview-bendahara-nip">19840913 202221 1 010</span></p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab Navigasi 12 Bulan (Data Terpisah per Bulan) -->
+      <div class="pt-3 border-t border-slate-100 space-y-2.5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+              <i class="ph-bold ph-tabs text-emerald-600"></i>
+              Pilih Bulan untuk Diedit (Data Terpisah):
+            </span>
+            <span id="active-month-badge" class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold">Desember</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="copyFromPrevMonth()" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold border border-slate-300 transition">
+              <i class="ph-bold ph-copy text-xs"></i>
+              Salin dari Bulan Sebelumnya
+            </button>
+            <button onclick="copyToAllMonths()" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-[11px] font-semibold border border-blue-200 transition">
+              <i class="ph-bold ph-copy-simple text-xs"></i>
+              Terapkan Bulan Ini ke 12 Bulan
+            </button>
+          </div>
+        </div>
+        <div id="month-tabs-bar" class="grid grid-cols-3 sm:grid-cols-6 lg:grid-cols-12 gap-1.5"></div>
+      </div>
+    </section>
+
+    <!-- Dashboard Ringkasan & Statistik -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex items-center gap-3">
+        <div class="w-11 h-11 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center"><i class="ph-bold ph-package text-xl"></i></div>
+        <div>
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Total Item</p>
+          <p id="stat-total-items" class="text-xl font-extrabold text-slate-900">0</p>
+        </div>
+      </div>
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex items-center gap-3">
+        <div class="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center"><i class="ph-bold ph-currency-circle-dollar text-xl"></i></div>
+        <div>
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Total Nilai</p>
+          <p id="stat-total-value" class="text-lg font-extrabold text-emerald-700">Rp 0</p>
+        </div>
+      </div>
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex items-center gap-3">
+        <div class="w-11 h-11 rounded-xl bg-green-50 text-green-600 flex items-center justify-center"><i class="ph-bold ph-check-circle text-xl"></i></div>
+        <div>
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Kondisi Baik (B)</p>
+          <p id="stat-baik" class="text-xl font-extrabold text-slate-900">0</p>
+        </div>
+      </div>
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex items-center gap-3">
+        <div class="w-11 h-11 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center"><i class="ph-bold ph-warning-circle text-xl"></i></div>
+        <div>
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">KB / RB</p>
+          <p class="text-xl font-extrabold text-slate-900"><span id="stat-kb">0</span> <span class="text-xs font-medium text-slate-400">/</span> <span id="stat-rb" class="text-rose-600">0</span></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Unggah Sumber Data & Distribusi Ruangan -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+      <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+            <i class="ph-bold ph-upload-simple text-emerald-600"></i>
+            Impor Sumber Data (PDF KIB / Excel KIR / CSV)
+          </h3>
+          <div class="flex items-center gap-3">
+            <button onclick="removeDuplicates()" class="inline-flex items-center gap-1 text-xs font-semibold text-amber-700 hover:underline">
+              <i class="ph-bold ph-broom"></i> Hapus Duplikat
+            </button>
+            <button onclick="clearAllItems()" class="text-xs font-semibold text-rose-600 hover:underline">Kosongkan Data</button>
+          </div>
+        </div>
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 w-full">
+          <label for="pdf-target-room" class="text-xs font-semibold text-slate-700 flex items-center gap-1.5">
+            <i class="ph-bold ph-door text-emerald-600"></i>
+            Target Ruangan Upload PDF:
+          </label>
+          <select id="pdf-target-room" class="px-2.5 py-1 text-xs font-bold text-emerald-800 border border-emerald-300 rounded-md bg-white focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+            <option value="AUTO" selected>Otomatis (deteksi kelas dari PDF — disarankan)</option>
+            <option value="ALL">Semua Ruangan (1 file sama untuk tiap ruang)</option>
+          </select>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <label class="cursor-pointer border-2 border-dashed border-slate-300 hover:border-emerald-500 rounded-xl p-4 flex flex-col items-center justify-center text-center gap-1.5 bg-slate-50/70 transition">
+            <i class="ph-bold ph-file-pdf text-2xl text-rose-500"></i>
+            <span class="text-xs font-bold text-slate-800">Unggah PDF KIB</span>
+            <span class="text-[11px] text-slate-500">Aset / Peralatan</span>
+            <input type="file" accept=".pdf" multiple onchange="handlePdfUpload(event)" class="hidden" />
+          </label>
+          <label class="cursor-pointer border-2 border-dashed border-slate-300 hover:border-emerald-500 rounded-xl p-4 flex flex-col items-center justify-center text-center gap-1.5 bg-slate-50/70 transition">
+            <i class="ph-bold ph-file-xls text-2xl text-emerald-600"></i>
+            <span class="text-xs font-bold text-slate-800">Unggah Excel KIR</span>
+            <span class="text-[11px] text-slate-500">Format KIR sebelumnya</span>
+            <input type="file" accept=".xlsx,.xls" onchange="handleExcelUpload(event)" class="hidden" />
+          </label>
+          <label class="cursor-pointer border-2 border-dashed border-slate-300 hover:border-blue-500 rounded-xl p-4 flex flex-col items-center justify-center text-center gap-1.5 bg-slate-50/70 transition">
+            <i class="ph-bold ph-file-csv text-2xl text-blue-600"></i>
+            <span class="text-xs font-bold text-slate-800">Unggah CSV</span>
+            <span class="text-[11px] text-slate-500">Dari hasil Ekspor CSV</span>
+            <input type="file" accept=".csv" onchange="handleCsvUpload(event)" class="hidden" />
+          </label>
+        </div>
+        <div class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 space-y-1">
+          <p class="font-bold flex items-center gap-1.5"><i class="ph-bold ph-check-circle text-emerald-600"></i> Struktur Resmi <span id="sheet-count-label">9</span> Sheet:</p>
+          <p class="text-emerald-800"><code>REKAP</code>, setiap ruangan aktif (lengkap dengan baris <strong>TOTAL</strong> &amp; tanda tangan), dan <code>BERITA ACARA</code> (lengkap dengan Logo Pemkab &amp; Sekolah).</p>
+        </div>
+      </div>
+
+      <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-3">
+        <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+          <i class="ph-bold ph-chart-bar text-emerald-600"></i>
+          Distribusi Item per Ruangan
+        </h3>
+        <div id="distribution-chart" class="space-y-2.5 pt-1"></div>
+      </div>
+    </section>
+
+    <!-- Grafik Perkembangan Aset 12 Bulan (Jan–Des) -->
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+          <i class="ph-bold ph-chart-line-up text-emerald-600"></i>
+          Grafik Perkembangan Nilai Aset 12 Bulan (Jan–Des)
+        </h3>
+        <span class="text-[11px] text-slate-500">Klik batang bulan untuk langsung berpindah</span>
+      </div>
+      <div id="monthly-trend-chart" class="grid grid-cols-6 sm:grid-cols-12 gap-2 items-end h-36 pt-2"></div>
+    </section>
+
+    <!-- Tabel Manajemen Data Barang -->
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="p-4 sm:p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h3 class="text-sm font-bold text-slate-900">Daftar Barang Inventaris</h3>
+          <p class="text-xs text-slate-500">Ubah ruangan, harga, atau kondisi barang langsung dari tabel sebelum mengekspor Excel.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="openBaPreviewModal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 transition">
+            <i class="ph-bold ph-file-text text-sm text-blue-600"></i>
+            Lihat Berita Acara (<span id="ba-count-badge">0</span>)
+          </button>
+          <button onclick="clearBaLogOnly()" title="Bersihkan log mutasi/penghapusan BA bulan ini" class="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-slate-50 hover:bg-rose-50 text-slate-600 hover:text-rose-700 border border-slate-300 transition">
+            <i class="ph-bold ph-eraser text-sm"></i>
+            Bersihkan Log BA
+          </button>
+          <button id="btn-undo-delete" onclick="undoLastDelete()" class="hidden items-center gap-1 px-3 py-1.5 text-xs font-bold rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white shadow-sm transition">
+            <i class="ph-bold ph-arrow-u-up-left text-sm"></i>
+            Undo Hapus
+          </button>
+          <select id="label-cols" title="Jumlah kolom stiker QR" class="px-2 py-1.5 text-xs font-semibold border border-amber-300 rounded-lg bg-amber-50 text-amber-900 focus:outline-none">
+            <option value="3">Label 3 Kolom (Kecil)</option>
+            <option value="2" selected>Label 2 Kolom (Sedang)</option>
+            <option value="1">Label 1 Kolom (Besar)</option>
+          </select>
+          <button onclick="printLabels()" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 transition">
+            <i class="ph-bold ph-tag text-sm"></i>
+            Cetak Label
+          </button>
+          <button onclick="printRoomKir()" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 transition">
+            <i class="ph-bold ph-printer text-sm"></i>
+            Cetak KIR Ruangan
+          </button>
+          <button onclick="printAllRoomsKir()" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-lg bg-slate-900 hover:bg-slate-800 text-white transition">
+            <i class="ph-bold ph-stack text-sm text-amber-400"></i>
+            Cetak Semua Ruangan
+          </button>
+          <button onclick="promptAddRoom()" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 transition">
+            <i class="ph-bold ph-door text-sm"></i>
+            + Ruangan
+          </button>
+          <button onclick="promptRenameRoom()" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 transition">
+            <i class="ph-bold ph-pencil-line text-sm"></i>
+            Ubah Nama Ruang
+          </button>
+          <button onclick="promptDeleteRoom()" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 transition">
+            <i class="ph-bold ph-trash text-sm"></i>
+            Hapus Ruangan
+          </button>
+          <button onclick="exportToCsv()" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white transition">
+            <i class="ph-bold ph-file-csv text-sm"></i>
+            Ekspor CSV
+          </button>
+          <input id="search-input" type="text" oninput="renderTable()" placeholder="Cari nama / kode / reg / ruang / tahun..." class="px-3 py-1.5 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:outline-none w-52" />
+          <select id="filter-room" onchange="renderTable()" class="px-2.5 py-1.5 text-xs font-semibold border border-slate-300 rounded-lg bg-white focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+            <option value="ALL">Semua Ruangan</option>
+          </select>
+          <select id="filter-kondisi" onchange="renderTable()" class="px-2.5 py-1.5 text-xs font-semibold border border-slate-300 rounded-lg bg-white focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+            <option value="ALL">Semua Kondisi</option>
+            <option value="B">Baik (B)</option>
+            <option value="KB">Kurang Baik (KB)</option>
+            <option value="RB">Rusak Berat (RB)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Bar Aksi Massal (Bulk Action) -->
+      <div id="bulk-action-bar" class="hidden px-4 sm:px-5 py-2.5 bg-blue-50 border-b border-blue-200 flex-wrap items-center justify-between gap-2 text-xs">
+        <span class="font-bold text-blue-900"><span id="bulk-selected-count">0</span> item dipilih</span>
+        <div class="flex flex-wrap items-center gap-2">
+          <select id="bulk-target-room" class="px-2.5 py-1 text-xs font-semibold border border-blue-300 rounded-lg bg-white focus:outline-none"></select>
+          <button onclick="applyBulkMoveRoom()" class="px-3 py-1 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-bold transition">Pindahkan Ruangan</button>
+          <button onclick="applyBulkDelete()" class="px-3 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-bold transition">Hapus Terpilih</button>
+          <button onclick="clearSelection()" class="px-3 py-1 rounded-lg bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 font-semibold transition">Batal Pilih</button>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="min-w-full text-xs text-left">
+          <thead class="bg-slate-50 text-slate-600 uppercase tracking-wider text-[10px] border-b border-slate-200">
+            <tr>
+              <th class="px-3 py-3 text-center w-9">
+                <input id="select-all-checkbox" type="checkbox" onchange="toggleSelectAll(this.checked)" class="rounded border-slate-300 text-blue-600 focus:ring-blue-500" />
+              </th>
+              <th class="px-3 py-3 text-center w-10">No</th>
+              <th class="px-4 py-3">Nama Barang / Spesifikasi</th>
+              <th class="px-4 py-3">Kode &amp; Register</th>
+              <th class="px-4 py-3 text-center">Tahun</th>
+              <th class="px-4 py-3 text-right">Harga (Rp)</th>
+              <th class="px-4 py-3">Ruangan</th>
+              <th class="px-4 py-3 text-center">Kondisi</th>
+              <th class="px-4 py-3 text-center w-20">Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="items-table-body" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-4 text-center text-[11px] text-slate-400">
+    Generator KIR Sekolah Otomatis • Seluruh pemrosesan dilakukan lokal di browser Anda.
+  </footer>
+
+  <!-- Modal Tambah Barang Baru + Berita Acara -->
+  <div id="modal-add-item" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+      <div class="p-4 sm:p-5 border-b border-slate-100 flex items-center justify-between sticky top-0 bg-white z-10">
+        <div>
+          <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+            <i class="ph-bold ph-plus-circle text-blue-600"></i>
+            Tambah Barang Baru &amp; Catat Berita Acara
+          </h3>
+          <p class="text-xs text-slate-500">Barang yang ditambahkan otomatis masuk ke tabel inventaris dan sheet <code>BERITA ACARA</code>.</p>
+        </div>
+        <button onclick="closeAddItemModal()" class="text-slate-400 hover:text-slate-700 p-1 rounded-lg">
+          <i class="ph-bold ph-x text-lg"></i>
+        </button>
+      </div>
+      <form id="form-add-item" onsubmit="submitNewItem(event)" class="p-4 sm:p-5 space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="sm:col-span-2">
+            <label class="block text-[11px] font-semibold text-slate-700 mb-1">Nama Barang / Jenis Barang *</label>
+            <input id="add-nama" required type="text" placeholder="Contoh: Proyektor Epson EB-E01" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-700 mb-1">Merk / Model</label>
+            <input id="add-merk" type="text" value="-" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-700 mb-1">No. Seri Pabrik</label>
+            <input id="add-seri" type="text" value="-" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-700 mb-1">Ukuran</label>
+            <input id="add-ukuran" type="text" placeholder="Contoh: 30x40 cm" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-700 mb-1">Bahan</label>
+            <input id="add-bahan" type="text" placeholder="Contoh: Plastik / Kayu Jati" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-700 mb-1">Nomor Kode Barang</label>
+            <input id="add-kode" type="text" placeholder="1.3.2.xx.xx.xx.xxx" class="w-full px-3 py-2 text-xs font-mono border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-700 mb-1">Nomor Register</label>
+            <input id="add-register" type="text" placeholder="Contoh: 207725" class="w-full px-3 py-2 text-xs font-mono border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-700 mb-1">Tahun Pembelian *</label>
+            <input id="add-tahun" required type="number" value="2026" min="1990" max="2100" class="w-full px-3 py-2 text-xs font-mono border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-700 mb-1">Harga Perolehan (Rp) *</label>
+            <input id="add-harga" required type="number" min="0" value="0" class="w-full px-3 py-2 text-xs font-mono border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-700 mb-1">Ruangan Penempatan</label>
+            <select id="add-room" class="w-full px-3 py-2 text-xs font-semibold border border-slate-300 rounded-lg bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none"></select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-700 mb-1">Kondisi Barang</label>
+            <select id="add-kondisi" class="w-full px-3 py-2 text-xs font-semibold border border-slate-300 rounded-lg bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none">
+              <option value="B" selected>Baik (B)</option>
+              <option value="KB">Kurang Baik (KB)</option>
+              <option value="RB">Rusak Berat (RB)</option>
+            </select>
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-[11px] font-semibold text-slate-700 mb-1">Keterangan</label>
+            <input id="add-ket" type="text" value="Barang baru ditambahkan" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+          </div>
+        </div>
+
+        <div class="bg-blue-50 border border-blue-200 rounded-xl p-3.5 space-y-2.5">
+          <p class="text-[11px] font-bold uppercase tracking-wider text-blue-800 flex items-center gap-1.5">
+            <i class="ph-bold ph-file-text"></i> Data Berita Acara Penambahan Barang
+          </p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-[11px] font-semibold text-blue-900 mb-1">Nomor Berita Acara</label>
+              <input id="add-ba-nomor" type="text" placeholder="028/165/432.301.08.10.8/2026" class="w-full px-3 py-1.5 text-xs font-mono border border-blue-300 rounded-lg bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-blue-900 mb-1">Tanggal Berita Acara</label>
+              <input id="add-ba-tanggal" type="text" class="w-full px-3 py-1.5 text-xs border border-blue-300 rounded-lg bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+            </div>
+          </div>
+          <label class="inline-flex items-center gap-2 text-xs font-medium text-blue-900 cursor-pointer">
+            <input id="add-open-ba" type="checkbox" checked class="rounded border-blue-300 text-blue-600 focus:ring-blue-500" />
+            Tampilkan pratinjau Berita Acara otomatis setelah disimpan
+          </label>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+          <button type="button" onclick="closeAddItemModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100">Batal</button>
+          <button type="submit" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold shadow-sm transition">
+            <i class="ph-bold ph-check-circle text-sm"></i>
+            Simpan &amp; Buat Berita Acara
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Pratinjau & Cetak Berita Acara -->
+  <div id="modal-ba-preview" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col">
+      <div class="p-4 sm:p-5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+        <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+          <i class="ph-bold ph-file-text text-blue-600"></i>
+          Berita Acara Pemeriksaan &amp; Inventarisasi Aset
+        </h3>
+        <div class="flex flex-wrap items-center gap-2">
+          <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-100 border border-slate-300 text-xs font-semibold text-slate-700 cursor-pointer">
+            <input id="ba-toggle-group" type="checkbox" checked onchange="renderBaPreviewContent()" class="rounded border-slate-300 text-blue-600 focus:ring-blue-500" />
+            Ringkas per Kategori
+          </label>
+          <button onclick="downloadBeritaAcaraDoc()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold transition">
+            <i class="ph-bold ph-file-doc text-sm"></i>
+            Unduh .doc
+          </button>
+          <button onclick="printBeritaAcara()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">
+            <i class="ph-bold ph-printer text-sm"></i>
+            Cetak / PDF
+          </button>
+          <button onclick="closeBaPreviewModal()" class="text-slate-400 hover:text-slate-700 p-1 rounded-lg">
+            <i class="ph-bold ph-x text-lg"></i>
+          </button>
+        </div>
+      </div>
+      <div id="ba-preview-content" class="p-6 overflow-y-auto text-xs text-slate-800 space-y-4"></div>
+    </div>
+  </div>
+
+  <!-- Modal Edit Detail Barang -->
+  <div id="modal-edit-item" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-xl max-h-[90vh] overflow-y-auto">
+      <div class="p-4 sm:p-5 border-b border-slate-100 flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+          <i class="ph-bold ph-pencil-simple text-emerald-600"></i>
+          Edit Detail Barang
+        </h3>
+        <button onclick="closeEditItemModal()" class="text-slate-400 hover:text-slate-700 p-1 rounded-lg">
+          <i class="ph-bold ph-x text-lg"></i>
+        </button>
+      </div>
+      <form onsubmit="submitEditItem(event)" class="p-4 sm:p-5 space-y-3">
+        <input id="edit-idx" type="hidden" />
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-700 mb-1">Nama Barang *</label>
+          <input id="edit-nama" required type="text" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:outline-none" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-700 mb-1">Merk / Model</label>
+            <input id="edit-merk" type="text" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-700 mb-1">No. Seri</label>
+            <input id="edit-seri" type="text" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-700 mb-1">Ukuran</label>
+            <input id="edit-ukuran" type="text" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-700 mb-1">Bahan</label>
+            <input id="edit-bahan" type="text" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-700 mb-1">Kode Barang</label>
+            <input id="edit-kode" type="text" class="w-full px-3 py-2 text-xs font-mono border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-700 mb-1">Register</label>
+            <input id="edit-register" type="text" class="w-full px-3 py-2 text-xs font-mono border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-700 mb-1">Tahun</label>
+            <input id="edit-tahun" type="text" class="w-full px-3 py-2 text-xs font-mono border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-700 mb-1">Harga (Rp)</label>
+            <input id="edit-harga" type="number" min="0" class="w-full px-3 py-2 text-xs font-mono border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-700 mb-1">Ruangan</label>
+            <select id="edit-room" class="w-full px-3 py-2 text-xs font-semibold border border-slate-300 rounded-lg bg-white"></select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-700 mb-1">Kondisi</label>
+            <select id="edit-kondisi" class="w-full px-3 py-2 text-xs font-semibold border border-slate-300 rounded-lg bg-white">
+              <option value="B">Baik (B)</option>
+              <option value="KB">Kurang Baik (KB)</option>
+              <option value="RB">Rusak Berat (RB)</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-700 mb-1">Keterangan</label>
+          <input id="edit-ket" type="text" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:outline-none" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+          <button type="button" onclick="closeEditItemModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100">Batal</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-sm transition">Simpan Perubahan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Pengaturan Super Lengkap -->
+  <div id="modal-settings" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="p-4 sm:p-5 border-b border-slate-100 flex items-center justify-between bg-slate-50">
+        <div>
+          <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+            <i class="ph-bold ph-gear text-indigo-600"></i>
+            Pengaturan Lengkap Aplikasi &amp; Kop Surat
+          </h3>
+          <p class="text-xs text-slate-500">Seluruh perubahan otomatis tersimpan di browser dan diterapkan ke Berita Acara, Excel (.xlsx), Word (.doc), ZIP, dan Label QR.</p>
+        </div>
+        <button onclick="closeSettingsModal()" class="text-slate-400 hover:text-slate-700 p-1 rounded-lg">
+          <i class="ph-bold ph-x text-lg"></i>
+        </button>
+      </div>
+      <form id="form-settings" onsubmit="saveFullSettings(event)" class="p-4 sm:p-6 overflow-y-auto space-y-5 text-xs">
+        <!-- 1. Identitas Instansi & Kop Surat -->
+        <div class="space-y-3">
+          <h4 class="text-xs font-bold uppercase tracking-wider text-indigo-700 flex items-center gap-1.5 border-b border-slate-200 pb-1.5">
+            <i class="ph-bold ph-buildings"></i> 1. Identitas Instansi &amp; Kop Surat
+          </h4>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-700 mb-1">Kabupaten / Kota</label>
+              <input id="set-kabupaten" type="text" class="w-full px-3 py-1.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-700 mb-1">Provinsi</label>
+              <input id="set-provinsi" type="text" class="w-full px-3 py-1.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-700 mb-1">Unit / Dinas</label>
+              <input id="set-unit" type="text" class="w-full px-3 py-1.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-700 mb-1">Nama Satuan Kerja / Sekolah</label>
+              <input id="set-sekolah" type="text" class="w-full px-3 py-1.5 font-semibold border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-[11px] font-semibold text-slate-700 mb-1">Alamat Lengkap</label>
+              <input id="set-alamat" type="text" class="w-full px-3 py-1.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-700 mb-1">Email Resmi</label>
+              <input id="set-email" type="email" class="w-full px-3 py-1.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-700 mb-1">NPSN</label>
+              <input id="set-npsn" type="text" class="w-full px-3 py-1.5 font-mono border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-[11px] font-semibold text-slate-700 mb-1">Nomor Kode Lokasi</label>
+              <input id="set-kode-lokasi" type="text" class="w-full px-3 py-1.5 font-mono border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. Penanda Tangan -->
+        <div class="space-y-3">
+          <h4 class="text-xs font-bold uppercase tracking-wider text-indigo-700 flex items-center gap-1.5 border-b border-slate-200 pb-1.5">
+            <i class="ph-bold ph-signature"></i> 2. Pejabat Penanda Tangan
+          </h4>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 space-y-2">
+              <p class="font-bold text-slate-700 text-[11px]">Pihak Pertama (Kiri / Kepala)</p>
+              <input id="set-kepsek-jabatan" type="text" placeholder="Jabatan" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg bg-white" />
+              <input id="set-kepsek-nama" type="text" placeholder="Nama Lengkap" class="w-full px-2.5 py-1.5 font-semibold border border-slate-300 rounded-lg bg-white" />
+              <input id="set-kepsek-nip" type="text" placeholder="NIP" class="w-full px-2.5 py-1.5 font-mono border border-slate-300 rounded-lg bg-white" />
+            </div>
+            <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 space-y-2">
+              <p class="font-bold text-slate-700 text-[11px]">Pihak Kedua (Kanan / Pengurus)</p>
+              <input id="set-bendahara-jabatan" type="text" placeholder="Jabatan" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg bg-white" />
+              <input id="set-bendahara-nama" type="text" placeholder="Nama Lengkap" class="w-full px-2.5 py-1.5 font-semibold border border-slate-300 rounded-lg bg-white" />
+              <input id="set-bendahara-nip" type="text" placeholder="NIP" class="w-full px-2.5 py-1.5 font-mono border border-slate-300 rounded-lg bg-white" />
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. Preferensi Dokumen & Tampilan -->
+        <div class="space-y-3">
+          <h4 class="text-xs font-bold uppercase tracking-wider text-indigo-700 flex items-center gap-1.5 border-b border-slate-200 pb-1.5">
+            <i class="ph-bold ph-sliders-horizontal"></i> 3. Preferensi Dokumen &amp; Tampilan
+          </h4>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-700 mb-1">Format Dasar Nomor Berita Acara</label>
+              <input id="set-ba-nomor" type="text" class="w-full px-3 py-1.5 font-mono border border-slate-300 rounded-lg" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-700 mb-1">Default Kolom Label QR</label>
+              <select id="set-label-cols" class="w-full px-3 py-1.5 border border-slate-300 rounded-lg bg-white font-semibold">
+                <option value="3">3 Kolom (Kecil)</option>
+                <option value="2">2 Kolom (Sedang)</option>
+                <option value="1">1 Kolom (Besar)</option>
+              </select>
+            </div>
+            <label class="inline-flex items-center gap-2 text-slate-700 font-medium cursor-pointer">
+              <input id="set-ba-roman" type="checkbox" class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+              Sisipkan bulan Romawi (I–XII) otomatis di Nomor BA
+            </label>
+            <label class="inline-flex items-center gap-2 text-slate-700 font-medium cursor-pointer">
+              <input id="set-dark-mode" type="checkbox" class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+              Aktifkan Mode Gelap (Dark Mode)
+            </label>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-200">
+          <button type="button" onclick="resetProfileSettings()" class="px-3 py-2 rounded-xl text-xs font-semibold text-rose-600 hover:bg-rose-50 border border-rose-200 transition">
+            Reset ke Standar Awal
+          </button>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="closeSettingsModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100">Batal</button>
+            <button type="submit" class="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shadow-sm transition">
+              <i class="ph-bold ph-floppy-disk text-sm"></i>
+              Simpan Pengaturan
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Application Script -->
+  <script>
+    if (window.pdfjsLib) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
+
+    const BULAN_NAMES = [
+      'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+      'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+    ];
+    const BULAN_ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
+
+    let ROOM_LIST = ['KIR K1', 'KIR K2', 'KIR K3', 'KIR K4', 'KIR K5', 'KIR K6', 'KANTOR'];
+    const ROOM_STORAGE_KEY = 'kir_sdn_sumber_waru_2_rooms_v1';
+    const SIG_STORAGE_KEY = 'kir_sdn_sumber_waru_2_sigs_v1';
+    const LOGO_STORAGE_KEY = 'kir_sdn_sumber_waru_2_logos_v1';
+    const STORAGE_KEY = 'kir_sdn_sumber_waru_2_settings_v1';
+    const PROFILE_STORAGE_KEY = 'kir_sdn_sumber_waru_2_profile_v1';
+    const DATA_STORAGE_KEY = 'kir_sdn_sumber_waru_2_monthly_data_v1';
+    const THEME_STORAGE_KEY = 'kir_sdn_sumber_waru_2_theme_v1';
+
+    let monthlyData = Array.from({ length: 12 }, () => ({ items: [], beritaAcaraLog: [] }));
+    let activeMonth = 11;
+    let items = monthlyData[activeMonth].items;
+    let beritaAcaraLog = monthlyData[activeMonth].beritaAcaraLog;
+    let selectedIndices = new Set();
+    let lastUndoSnapshot = null;
+    let logos = { pemkab: '', sekolah: '' };
+    let signatures = { kepsek: '', bendahara: '' };
+
+    function saveMonthlyDataToStorage() {
+      try {
+        monthlyData[activeMonth] = { items, beritaAcaraLog };
+        localStorage.setItem(DATA_STORAGE_KEY, JSON.stringify(monthlyData));
+      } catch (e) {
+        console.warn('Gagal menyimpan data bulanan:', e);
+      }
+    }
+
+    const DEFAULT_PROFILE = {
+      kabupaten: 'PAMEKASAN',
+      provinsi: 'JAWA TIMUR',
+      unit: 'DINAS PENDIDIKAN DAN KEBUDAYAAN',
+      sekolah: 'SEKOLAH DASAR NEGERI SUMBER WARU 2',
+      alamat: 'Jln 2, Sumber Waru 1, Sumber Waru, Kec. Waru, Kabupaten Pamekasan, Jawa Timur 69353',
+      email: 'sdnegerisumberwaru2official@gmail.com',
+      npsn: '20527136',
+      kodeLokasi: '12.13.26.08.00.00.00.00.00'
+    };
+    let schoolProfile = { ...DEFAULT_PROFILE };
+
+    function loadProfileFromStorage() {
+      try {
+        const raw = localStorage.getItem(PROFILE_STORAGE_KEY);
+        if (raw) schoolProfile = { ...DEFAULT_PROFILE, ...JSON.parse(raw) };
+      } catch (e) {}
+    }
+
+    function openSettingsModal() {
+      document.getElementById('set-kabupaten').value = schoolProfile.kabupaten;
+      document.getElementById('set-provinsi').value = schoolProfile.provinsi;
+      document.getElementById('set-unit').value = schoolProfile.unit;
+      document.getElementById('set-sekolah').value = schoolProfile.sekolah;
+      document.getElementById('set-alamat').value = schoolProfile.alamat;
+      document.getElementById('set-email').value = schoolProfile.email;
+      document.getElementById('set-npsn').value = schoolProfile.npsn;
+      document.getElementById('set-kode-lokasi').value = schoolProfile.kodeLokasi;
+
+      document.getElementById('set-kepsek-jabatan').value = document.getElementById('quick-kepsek-jabatan').value;
+      document.getElementById('set-kepsek-nama').value = document.getElementById('quick-kepsek-nama').value;
+      document.getElementById('set-kepsek-nip').value = document.getElementById('quick-kepsek-nip').value;
+      document.getElementById('set-bendahara-jabatan').value = document.getElementById('quick-bendahara-jabatan').value;
+      document.getElementById('set-bendahara-nama').value = document.getElementById('quick-bendahara-nama').value;
+      document.getElementById('set-bendahara-nip').value = document.getElementById('quick-bendahara-nip').value;
+
+      document.getElementById('set-ba-nomor').value = document.getElementById('quick-ba-nomor').value;
+      document.getElementById('set-ba-roman').checked = document.getElementById('quick-ba-roman-zip')?.checked ?? true;
+      document.getElementById('set-label-cols').value = document.getElementById('label-cols')?.value || '2';
+      document.getElementById('set-dark-mode').checked = document.body.classList.contains('dark');
+
+      const modal = document.getElementById('modal-settings');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeSettingsModal() {
+      const modal = document.getElementById('modal-settings');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function saveFullSettings(e) {
+      e.preventDefault();
+      schoolProfile = {
+        kabupaten: document.getElementById('set-kabupaten').value.trim() || DEFAULT_PROFILE.kabupaten,
+        provinsi: document.getElementById('set-provinsi').value.trim() || DEFAULT_PROFILE.provinsi,
+        unit: document.getElementById('set-unit').value.trim() || DEFAULT_PROFILE.unit,
+        sekolah: document.getElementById('set-sekolah').value.trim() || DEFAULT_PROFILE.sekolah,
+        alamat: document.getElementById('set-alamat').value.trim() || DEFAULT_PROFILE.alamat,
+        email: document.getElementById('set-email').value.trim() || DEFAULT_PROFILE.email,
+        npsn: document.getElementById('set-npsn').value.trim() || DEFAULT_PROFILE.npsn,
+        kodeLokasi: document.getElementById('set-kode-lokasi').value.trim() || DEFAULT_PROFILE.kodeLokasi
+      };
+      try { localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(schoolProfile)); } catch (err) {}
+
+      document.getElementById('quick-kepsek-jabatan').value = document.getElementById('set-kepsek-jabatan').value.trim();
+      document.getElementById('quick-kepsek-nama').value = document.getElementById('set-kepsek-nama').value.trim();
+      document.getElementById('quick-kepsek-nip').value = document.getElementById('set-kepsek-nip').value.trim();
+      document.getElementById('quick-bendahara-jabatan').value = document.getElementById('set-bendahara-jabatan').value.trim();
+      document.getElementById('quick-bendahara-nama').value = document.getElementById('set-bendahara-nama').value.trim();
+      document.getElementById('quick-bendahara-nip').value = document.getElementById('set-bendahara-nip').value.trim();
+
+      document.getElementById('quick-ba-nomor').value = document.getElementById('set-ba-nomor').value.trim();
+      if (document.getElementById('quick-ba-roman-zip')) {
+        document.getElementById('quick-ba-roman-zip').checked = document.getElementById('set-ba-roman').checked;
+      }
+      if (document.getElementById('label-cols')) {
+        document.getElementById('label-cols').value = document.getElementById('set-label-cols').value;
+      }
+      const isDark = document.getElementById('set-dark-mode').checked;
+      applyTheme(isDark);
+      try { localStorage.setItem(THEME_STORAGE_KEY, isDark ? 'dark' : 'light'); } catch (err) {}
+
+      syncSignerSettings();
+      updateBaEffectivePreview();
+      saveSettingsToStorage();
+      closeSettingsModal();
+      showToast('Seluruh pengaturan instansi & dokumen berhasil disimpan.', 'success');
+    }
+
+    function resetProfileSettings() {
+      if (!confirm('Kembalikan seluruh profil instansi & kop surat ke standar awal SDN Sumber Waru 2?')) return;
+      schoolProfile = { ...DEFAULT_PROFILE };
+      try { localStorage.removeItem(PROFILE_STORAGE_KEY); } catch (err) {}
+      openSettingsModal();
+      showToast('Profil instansi dikembalikan ke standar awal.', 'info');
+    }
+
+    function applyTheme(isDark) {
+      document.body.classList.toggle('dark', isDark);
+      const icon = document.getElementById('icon-dark-mode');
+      const label = document.getElementById('label-dark-mode');
+      if (icon) icon.className = isDark ? 'ph-bold ph-sun text-sm' : 'ph-bold ph-moon text-sm';
+      if (label) label.textContent = isDark ? 'Light Mode' : 'Dark Mode';
+    }
+
+    function toggleDarkMode() {
+      const nextIsDark = !document.body.classList.contains('dark');
+      applyTheme(nextIsDark);
+      try { localStorage.setItem(THEME_STORAGE_KEY, nextIsDark ? 'dark' : 'light'); } catch (e) {}
+    }
+
+    function loadThemeFromStorage() {
+      try {
+        const saved = localStorage.getItem(THEME_STORAGE_KEY);
+        applyTheme(saved === 'dark');
+      } catch (e) {
+        applyTheme(false);
+      }
+    }
+
+    function saveUndoSnapshot(actionLabel = 'Hapus data') {
+      lastUndoSnapshot = {
+        monthIdx: activeMonth,
+        label: actionLabel,
+        items: JSON.parse(JSON.stringify(items)),
+        beritaAcaraLog: JSON.parse(JSON.stringify(beritaAcaraLog))
+      };
+      const btn = document.getElementById('btn-undo-delete');
+      if (btn) {
+        btn.classList.remove('hidden');
+        btn.classList.add('inline-flex');
+      }
+    }
+
+    function undoLastDelete() {
+      if (!lastUndoSnapshot) {
+        showToast('Tidak ada aksi hapus yang dapat dibatalkan.', 'info');
+        return;
+      }
+      const snap = lastUndoSnapshot;
+      if (snap.monthIdx !== activeMonth) {
+        monthlyData[snap.monthIdx].items = snap.items;
+        monthlyData[snap.monthIdx].beritaAcaraLog = snap.beritaAcaraLog;
+        selectMonth(snap.monthIdx);
+      } else {
+        items = snap.items;
+        beritaAcaraLog = snap.beritaAcaraLog;
+        monthlyData[activeMonth] = { items, beritaAcaraLog };
+      }
+      lastUndoSnapshot = null;
+      const btn = document.getElementById('btn-undo-delete');
+      if (btn) {
+        btn.classList.add('hidden');
+        btn.classList.remove('inline-flex');
+      }
+      selectedIndices.clear();
+      refreshUI();
+      showToast(`Aksi "${snap.label}" berhasil dibatalkan (data dipulihkan).`, 'success');
+    }
+
+    function showToast(msg, type = 'info', showUndo = false) {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+      const colors = {
+        success: 'bg-emerald-600 text-white border-emerald-500',
+        error: 'bg-rose-600 text-white border-rose-500',
+        warning: 'bg-amber-500 text-slate-950 border-amber-400',
+        info: 'bg-slate-900 text-white border-slate-700'
+      };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto rounded-xl border px-4 py-3 text-xs font-semibold shadow-lg transition-all flex items-center justify-between gap-3 ${colors[type] || colors.info}`;
+      const textSpan = document.createElement('span');
+      textSpan.textContent = msg;
+      el.appendChild(textSpan);
+      if (showUndo) {
+        const undoBtn = document.createElement('button');
+        undoBtn.type = 'button';
+        undoBtn.textContent = 'Undo';
+        undoBtn.className = 'px-2.5 py-1 rounded-lg bg-white text-slate-900 font-bold text-[11px] hover:bg-slate-100 transition shrink-0';
+        undoBtn.onclick = () => {
+          undoLastDelete();
+          el.remove();
+        };
+        el.appendChild(undoBtn);
+      }
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        setTimeout(() => el.remove(), 300);
+      }, showUndo ? 6000 : 3200);
+    }
+
+    function loadMonthlyDataFromStorage() {
+      try {
+        const raw = localStorage.getItem(DATA_STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length === 12) {
+            monthlyData = parsed.map(m => ({
+              items: Array.isArray(m?.items) ? m.items : [],
+              beritaAcaraLog: Array.isArray(m?.beritaAcaraLog) ? m.beritaAcaraLog : []
+            }));
+          }
+        }
+      } catch (e) {
+        console.warn('Gagal memuat data bulanan:', e);
+      }
+      items = monthlyData[activeMonth].items;
+      beritaAcaraLog = monthlyData[activeMonth].beritaAcaraLog;
+    }
+
+    function renderMonthTabs() {
+      const bar = document.getElementById('month-tabs-bar');
+      const badge = document.getElementById('active-month-badge');
+      if (badge) badge.textContent = BULAN_NAMES[activeMonth];
+      if (!bar) return;
+
+      bar.innerHTML = BULAN_NAMES.map((name, idx) => {
+        const count = monthlyData[idx].items.length;
+        const isActive = idx === activeMonth;
+        return `
+          <button type="button" onclick="selectMonth(${idx})"
+            class="px-2 py-1.5 rounded-lg border text-center transition flex flex-col items-center justify-center leading-tight ${
+              isActive
+                ? 'bg-emerald-600 border-emerald-600 text-white shadow-sm'
+                : 'bg-white border-slate-200 text-slate-700 hover:border-emerald-400 hover:bg-emerald-50/40'
+            }">
+            <span class="text-[11px] font-bold">${name.slice(0, 3)}</span>
+            <span class="text-[9px] ${isActive ? 'text-emerald-100' : 'text-slate-400'}">${count} item</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function selectMonth(monthIdx) {
+      monthlyData[activeMonth].items = items;
+      monthlyData[activeMonth].beritaAcaraLog = beritaAcaraLog;
+
+      activeMonth = Math.max(0, Math.min(11, parseInt(monthIdx, 10) || 0));
+      items = monthlyData[activeMonth].items;
+      beritaAcaraLog = monthlyData[activeMonth].beritaAcaraLog;
+      selectedIndices.clear();
+
+      const sel = document.getElementById('quick-bulan');
+      if (sel && parseInt(sel.value, 10) !== activeMonth) {
+        sel.value = String(activeMonth);
+      }
+      syncPeriodSettings(true);
+      refreshUI();
+      showToast(`Beralih ke bulan ${BULAN_NAMES[activeMonth]} (${items.length} item).`, 'info');
+    }
+
+    function copyFromPrevMonth() {
+      const prevIdx = activeMonth === 0 ? 11 : activeMonth - 1;
+      const prevData = monthlyData[prevIdx];
+      if (!prevData || prevData.items.length === 0) {
+        showToast(`Bulan ${BULAN_NAMES[prevIdx]} masih kosong.`, 'warning');
+        return;
+      }
+      items = JSON.parse(JSON.stringify(prevData.items));
+      beritaAcaraLog = JSON.parse(JSON.stringify(prevData.beritaAcaraLog));
+      monthlyData[activeMonth] = { items, beritaAcaraLog };
+      selectedIndices.clear();
+      refreshUI();
+      showToast(`Berhasil menyalin ${items.length} item dari ${BULAN_NAMES[prevIdx]} ke ${BULAN_NAMES[activeMonth]}.`, 'success');
+    }
+
+    function copyToAllMonths() {
+      if (items.length === 0) {
+        showToast(`Bulan ${BULAN_NAMES[activeMonth]} masih kosong.`, 'warning');
+        return;
+      }
+      if (!confirm(`Yakin ingin menimpa data seluruh 12 bulan (Januari–Desember) dengan data ${BULAN_NAMES[activeMonth]} (${items.length} item)?`)) {
+        return;
+      }
+      for (let m = 0; m < 12; m++) {
+        monthlyData[m] = {
+          items: JSON.parse(JSON.stringify(items)),
+          beritaAcaraLog: JSON.parse(JSON.stringify(beritaAcaraLog))
+        };
+      }
+      items = monthlyData[activeMonth].items;
+      beritaAcaraLog = monthlyData[activeMonth].beritaAcaraLog;
+      refreshUI();
+      showToast(`Data ${BULAN_NAMES[activeMonth]} (${items.length} item) diterapkan ke seluruh 12 bulan.`, 'success');
+    }
+
+    function getLastDayOfMonth(year, monthIndex) {
+      return new Date(year, monthIndex + 1, 0).getDate();
+    }
+
+    function formatTanggalDokumen(kota, year, monthIndex) {
+      return `${kota}, ${getLastDayOfMonth(year, monthIndex)} ${BULAN_NAMES[monthIndex]} ${year}`;
+    }
+
+    function saveSettingsToStorage() {
+      try {
+        const data = {
+          bulan: document.getElementById('quick-bulan').value,
+          tahun: document.getElementById('quick-tahun').value,
+          kota: document.getElementById('quick-kota').value,
+          autoEom: document.getElementById('quick-auto-eom').checked,
+          tanggalFull: document.getElementById('quick-tanggal-full').value,
+          baNomor: document.getElementById('quick-ba-nomor').value,
+          baRomanZip: document.getElementById('quick-ba-roman-zip')?.checked ?? true,
+          kepsekJabatan: document.getElementById('quick-kepsek-jabatan').value,
+          kepsekNama: document.getElementById('quick-kepsek-nama').value,
+          kepsekNip: document.getElementById('quick-kepsek-nip').value,
+          bendaharaJabatan: document.getElementById('quick-bendahara-jabatan').value,
+          bendaharaNama: document.getElementById('quick-bendahara-nama').value,
+          bendaharaNip: document.getElementById('quick-bendahara-nip').value
+        };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      } catch (e) {}
+    }
+
+    function loadSettingsFromStorage() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const data = JSON.parse(raw);
+          if (data.bulan !== undefined) document.getElementById('quick-bulan').value = data.bulan;
+          if (data.tahun) document.getElementById('quick-tahun').value = data.tahun;
+          if (data.kota) document.getElementById('quick-kota').value = data.kota;
+          if (typeof data.autoEom === 'boolean') document.getElementById('quick-auto-eom').checked = data.autoEom;
+          if (data.tanggalFull) document.getElementById('quick-tanggal-full').value = data.tanggalFull;
+          if (data.baNomor) document.getElementById('quick-ba-nomor').value = data.baNomor;
+          if (typeof data.baRomanZip === 'boolean' && document.getElementById('quick-ba-roman-zip')) {
+            document.getElementById('quick-ba-roman-zip').checked = data.baRomanZip;
+          }
+          if (data.kepsekJabatan) document.getElementById('quick-kepsek-jabatan').value = data.kepsekJabatan;
+          if (data.kepsekNama) document.getElementById('quick-kepsek-nama').value = data.kepsekNama;
+          if (data.kepsekNip) document.getElementById('quick-kepsek-nip').value = data.kepsekNip;
+          if (data.bendaharaJabatan) document.getElementById('quick-bendahara-jabatan').value = data.bendaharaJabatan;
+          if (data.bendaharaNama) document.getElementById('quick-bendahara-nama').value = data.bendaharaNama;
+          if (data.bendaharaNip) document.getElementById('quick-bendahara-nip').value = data.bendaharaNip;
+        }
+      } catch (e) {}
+      syncPeriodSettings(document.getElementById('quick-auto-eom').checked);
+      syncSignerSettings();
+    }
+
+    function syncPeriodSettings(recalcDate = false, manualEdit = false) {
+      const monthIndex = parseInt(document.getElementById('quick-bulan').value, 10) || 0;
+      const year = parseInt(document.getElementById('quick-tahun').value, 10) || 2026;
+      const kota = document.getElementById('quick-kota').value.trim() || 'Pamekasan';
+      const autoEomEl = document.getElementById('quick-auto-eom');
+      const tglInput = document.getElementById('quick-tanggal-full');
+
+      if (monthIndex !== activeMonth && !manualEdit) {
+        monthlyData[activeMonth].items = items;
+        monthlyData[activeMonth].beritaAcaraLog = beritaAcaraLog;
+        activeMonth = monthIndex;
+        items = monthlyData[activeMonth].items;
+        beritaAcaraLog = monthlyData[activeMonth].beritaAcaraLog;
+        selectedIndices.clear();
+        refreshUI();
+      }
+
+      if (manualEdit) {
+        autoEomEl.checked = false;
+      } else if (autoEomEl.checked || recalcDate) {
+        tglInput.value = formatTanggalDokumen(kota, year, monthIndex);
+      }
+
+      document.getElementById('preview-tanggal').textContent = tglInput.value.trim();
+      updateBaEffectivePreview();
+      saveSettingsToStorage();
+    }
+
+    function getEffectiveBaNomor(monthIdx = activeMonth) {
+      const year = parseInt(document.getElementById('quick-tahun')?.value, 10) || 2026;
+      const base = document.getElementById('quick-ba-nomor')?.value.trim() || `028/165/432.301.08.10.8/${year}`;
+      const useRoman = document.getElementById('quick-ba-roman-zip')?.checked ?? true;
+      return useRoman ? base.replace(/\/(\d{4})$/, `/${BULAN_ROMAN[monthIdx]}/$1`) : base;
+    }
+
+    function updateBaEffectivePreview() {
+      const el = document.getElementById('ba-effective-preview');
+      if (!el) return;
+      el.textContent = `Nomor BA efektif (${BULAN_NAMES[activeMonth]}): ${getEffectiveBaNomor(activeMonth)}`;
+    }
+
+    function syncSignerSettings() {
+      const kJab = document.getElementById('quick-kepsek-jabatan').value.trim();
+      const kNama = document.getElementById('quick-kepsek-nama').value.trim();
+      const kNip = document.getElementById('quick-kepsek-nip').value.trim();
+      const bJab = document.getElementById('quick-bendahara-jabatan').value.trim();
+      const bNama = document.getElementById('quick-bendahara-nama').value.trim();
+      const bNip = document.getElementById('quick-bendahara-nip').value.trim();
+
+      document.getElementById('preview-kepsek-jabatan').textContent = kJab || 'Kepala Sekolah';
+      document.getElementById('preview-kepsek-nama').textContent = kNama;
+      document.getElementById('preview-kepsek-nip').textContent = kNip;
+      document.getElementById('preview-bendahara-jabatan').textContent = bJab || 'Operator / Pengurus Barang';
+      document.getElementById('preview-bendahara-nama').textContent = bNama;
+      document.getElementById('preview-bendahara-nip').textContent = bNip;
+      saveSettingsToStorage();
+    }
+
+    function getActiveMeta(overrideTanggal = null, overrideFilename = null, overrideMonthIndex = null) {
+      const monthIndex = overrideMonthIndex !== null ? overrideMonthIndex : (parseInt(document.getElementById('quick-bulan').value, 10) || 0);
+      const year = parseInt(document.getElementById('quick-tahun').value, 10) || 2026;
+      const defaultFilename = `KIR_${BULAN_NAMES[monthIndex].toUpperCase()}_${year}`;
+
+      return {
+        kabupaten: schoolProfile.kabupaten,
+        provinsi: schoolProfile.provinsi,
+        unit: schoolProfile.unit,
+        sekolah: schoolProfile.sekolah,
+        alamat: schoolProfile.alamat,
+        email: schoolProfile.email,
+        npsn: schoolProfile.npsn,
+        kodeLokasi: schoolProfile.kodeLokasi,
+        nomorBa: getEffectiveBaNomor(monthIndex),
+        tahun: year,
+        bulanIndex: monthIndex,
+        tanggal: overrideTanggal || document.getElementById('quick-tanggal-full').value.trim() || formatTanggalDokumen('Pamekasan', year, monthIndex),
+        kepsekJabatan: document.getElementById('quick-kepsek-jabatan').value.trim() || 'Kepala Sekolah SD Negeri Sumber Waru 2',
+        kepsekNama: document.getElementById('quick-kepsek-nama').value.trim() || 'FAUZAN',
+        kepsekNip: document.getElementById('quick-kepsek-nip').value.trim() || '19720602 199605 1 001',
+        bendaharaJabatan: document.getElementById('quick-bendahara-jabatan').value.trim() || 'Operator / Pengurus Barang',
+        bendaharaNama: document.getElementById('quick-bendahara-nama').value.trim() || 'SYAMSURI',
+        bendaharaNip: document.getElementById('quick-bendahara-nip').value.trim() || '19840913 202221 1 010',
+        filename: overrideFilename || defaultFilename
+      };
+    }
+
+    function terbilang(n) {
+      const angka = Math.floor(Math.abs(Number(n) || 0));
+      if (angka === 0) return 'Nol rupiah';
+      const satuan = ['', 'satu', 'dua', 'tiga', 'empat', 'lima', 'enam', 'tujuh', 'delapan', 'sembilan', 'sepuluh', 'sebelas'];
+      const toWords = (x) => {
+        if (x < 12) return satuan[x];
+        if (x < 20) return toWords(x - 10) + ' belas';
+        if (x < 100) return toWords(Math.floor(x / 10)) + ' puluh' + (x % 10 ? ' ' + toWords(x % 10) : '');
+        if (x < 200) return 'seratus' + (x - 100 ? ' ' + toWords(x - 100) : '');
+        if (x < 1000) return toWords(Math.floor(x / 100)) + ' ratus' + (x % 100 ? ' ' + toWords(x % 100) : '');
+        if (x < 2000) return 'seribu' + (x - 1000 ? ' ' + toWords(x - 1000) : '');
+        if (x < 1000000) return toWords(Math.floor(x / 1000)) + ' ribu' + (x % 1000 ? ' ' + toWords(x % 1000) : '');
+        if (x < 1000000000) return toWords(Math.floor(x / 1000000)) + ' juta' + (x % 1000000 ? ' ' + toWords(x % 1000000) : '');
+        if (x < 1000000000000) return toWords(Math.floor(x / 1000000000)) + ' miliar' + (x % 1000000000 ? ' ' + toWords(x % 1000000000) : '');
+        return String(x);
+      };
+      const res = toWords(angka).replace(/\s+/g, ' ').trim();
+      return res.charAt(0).toUpperCase() + res.slice(1) + ' rupiah';
+    }
+
+    function getHariTanggalIndo(year, monthIndex) {
+      const lastDay = getLastDayOfMonth(year, monthIndex);
+      const d = new Date(year, monthIndex, lastDay);
+      const hariNames = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+      return `Pada hari ini, <strong>${hariNames[d.getDay()]}</strong> tanggal <strong>${lastDay}</strong> bulan <strong>${BULAN_NAMES[monthIndex]}</strong> tahun <strong>${year}</strong>`;
+    }
+
+    function groupPmItems(pmList) {
+      const map = new Map();
+      pmList.forEach(it => {
+        const key = `${it.kode}|${it.nama}`.toLowerCase();
+        if (!map.has(key)) {
+          map.set(key, {
+            kode: it.kode || '-',
+            nama: it.nama || '-',
+            regs: [],
+            specs: new Set(),
+            kondisi: it.kondisi || 'B',
+            qty: 0,
+            hargaSatuan: Number(it.harga) || 0,
+            totalHarga: 0
+          });
+        }
+        const g = map.get(key);
+        g.qty += 1;
+        g.totalHarga += Number(it.harga) || 0;
+        if (it.register && it.register !== '-') g.regs.push(String(it.register));
+        [it.merk, it.bahan, it.ukuran].filter(v => v && v !== '-').forEach(v => g.specs.add(v));
+      });
+      return Array.from(map.values()).map(g => {
+        const sortedRegs = g.regs.sort((a, b) => Number(a) - Number(b));
+        const regText = sortedRegs.length === 0 ? '-' : (sortedRegs.length === 1 ? sortedRegs[0] : `${sortedRegs[0]} – ${sortedRegs[sortedRegs.length - 1]}`);
+        return {
+          ...g,
+          regText,
+          specText: Array.from(g.specs).join(' / ') || '-',
+          hargaSatuan: g.qty > 0 ? Math.round(g.totalHarga / g.qty) : g.hargaSatuan
+        };
+      });
+    }
+
+    function groupAtlItems(atlList) {
+      const groups = [
+        { match: /deep learning/i, label: 'Buku Pelajaran Deep Learning Kelas 1–6 (B. Indonesia, Matematika, Pend. Pancasila, IPAS, B. Inggris)' },
+        { match: /jurnal 7/i, label: 'Jurnal 7 Kebiasaan Anak Indonesia Hebat' },
+        { match: /pai|agama islam/i, label: 'Buku Pendidikan Agama Islam dan Budi Pekerti Kelas 1–6 Global' }
+      ];
+      const buckets = new Map();
+      atlList.forEach(it => {
+        const matched = groups.find(g => g.match.test(it.nama));
+        const key = matched ? matched.label : (it.nama || 'Buku / Aset Tetap Lainnya');
+        if (!buckets.has(key)) {
+          buckets.set(key, {
+            nama: key,
+            kodes: new Set(),
+            regs: [],
+            specs: new Set(),
+            kondisi: it.kondisi || 'B',
+            totalHarga: 0,
+            qty: 0
+          });
+        }
+        const b = buckets.get(key);
+        b.qty += 1;
+        b.totalHarga += Number(it.harga) || 0;
+        if (it.kode && it.kode !== '-') b.kodes.add(it.kode);
+        if (it.register && it.register !== '-') b.regs.push(String(it.register));
+        [it.bahan, it.ukuran].filter(v => v && v !== '-').forEach(v => b.specs.add(v));
+      });
+      return Array.from(buckets.values()).map(b => {
+        const sortedRegs = b.regs.sort((a, b) => Number(a) - Number(b));
+        const regText = sortedRegs.length === 0 ? '-' : (sortedRegs.length === 1 ? sortedRegs[0] : `${sortedRegs[0]} – ${sortedRegs[sortedRegs.length - 1]}`);
+        return {
+          ...b,
+          kodeText: Array.from(b.kodes).join(', ') || '-',
+          regText,
+          specText: Array.from(b.specs).join(', ') || '-'
+        };
+      });
+    }
+
+    function formatConditionSummary(list) {
+      const b = list.filter(x => x.kondisi === 'B').length;
+      const kb = list.filter(x => x.kondisi === 'KB').length;
+      const rb = list.filter(x => x.kondisi === 'RB').length;
+      if (kb === 0 && rb === 0) return 'Seluruh barang dalam kondisi Baik';
+      return `Terdiri dari ${b} kondisi Baik, ${kb} Kurang Baik, dan ${rb} Rusak Berat`;
+    }
+
+    function buildOfficialBaInnerHtml(meta, targetItems, useGrouped = true) {
+      const pmItems = targetItems.filter(it => String(it.kode || '').startsWith('1.3.2'));
+      const atlItems = targetItems.filter(it => String(it.kode || '').startsWith('1.3.5'));
+      const otherItems = targetItems.filter(it => {
+        const k = String(it.kode || '');
+        return !k.startsWith('1.3.2') && !k.startsWith('1.3.5');
+      });
+      const pmAll = [...pmItems, ...otherItems];
+      const totalPM = pmAll.reduce((s, x) => s + (Number(x.harga) || 0), 0);
+      const totalATL = atlItems.reduce((s, x) => s + (Number(x.harga) || 0), 0);
+      const totalAll = totalPM + totalATL;
+      const hariTgl = getHariTanggalIndo(meta.tahun, meta.bulanIndex);
+
+      const pmRows = useGrouped ? groupPmItems(pmAll) : pmAll.map(it => ({
+        kode: it.kode || '-',
+        nama: it.nama || '-',
+        regText: it.register || '-',
+        specText: [it.merk, it.bahan, it.ukuran].filter(v => v && v !== '-').join(' / ') || '-',
+        kondisi: it.kondisi || 'B',
+        qty: 1,
+        hargaSatuan: Number(it.harga) || 0,
+        totalHarga: Number(it.harga) || 0
+      }));
+
+      const atlRows = useGrouped ? groupAtlItems(atlItems) : atlItems.map(it => ({
+        nama: it.nama || '-',
+        kodeText: it.kode || '-',
+        regText: it.register || '-',
+        specText: [it.bahan, it.ukuran].filter(v => v && v !== '-').join(', ') || '-',
+        kondisi: it.kondisi || 'B',
+        totalHarga: Number(it.harga) || 0
+      }));
+
+      const renderPmRows = pmRows.length === 0
+        ? `<tr><td colspan="9" style="border:1px solid #0f172a;padding:8px;text-align:center;color:#64748b;">Belum ada data KIB Peralatan dan Mesin.</td></tr>`
+        : pmRows.map((it, i) => `
+          <tr>
+            <td style="border:1px solid #0f172a;padding:4px 6px;text-align:center;">${i + 1}</td>
+            <td style="border:1px solid #0f172a;padding:4px 6px;font-family:monospace;font-size:9pt;">${escapeHtml(it.kode)}</td>
+            <td style="border:1px solid #0f172a;padding:4px 6px;">${escapeHtml(it.nama)}</td>
+            <td style="border:1px solid #0f172a;padding:4px 6px;font-family:monospace;text-align:center;">${escapeHtml(it.regText)}</td>
+            <td style="border:1px solid #0f172a;padding:4px 6px;font-size:9pt;">${escapeHtml(it.specText)}</td>
+            <td style="border:1px solid #0f172a;padding:4px 6px;text-align:center;">${it.kondisi === 'B' ? 'Baik' : (it.kondisi === 'KB' ? 'Kurang Baik' : 'Rusak Berat')}</td>
+            <td style="border:1px solid #0f172a;padding:4px 6px;text-align:center;">${it.qty}</td>
+            <td style="border:1px solid #0f172a;padding:4px 6px;text-align:right;font-family:monospace;">${it.hargaSatuan.toLocaleString('id-ID')},00</td>
+            <td style="border:1px solid #0f172a;padding:4px 6px;text-align:right;font-family:monospace;">${it.totalHarga.toLocaleString('id-ID')},00</td>
+          </tr>
+        `).join('');
+
+      const renderAtlRows = atlRows.length === 0
+        ? `<tr><td colspan="7" style="border:1px solid #0f172a;padding:8px;text-align:center;color:#64748b;">Belum ada data KIB Aset Tetap Lainnya.</td></tr>`
+        : atlRows.map((it, i) => `
+          <tr>
+            <td style="border:1px solid #0f172a;padding:4px 6px;text-align:center;">${i + 1}</td>
+            <td style="border:1px solid #0f172a;padding:4px 6px;">${escapeHtml(it.nama)}</td>
+            <td style="border:1px solid #0f172a;padding:4px 6px;font-family:monospace;font-size:8.5pt;">${escapeHtml(it.kodeText)}</td>
+            <td style="border:1px solid #0f172a;padding:4px 6px;font-family:monospace;text-align:center;">${escapeHtml(it.regText)}</td>
+            <td style="border:1px solid #0f172a;padding:4px 6px;font-size:9pt;">${escapeHtml(it.specText)}</td>
+            <td style="border:1px solid #0f172a;padding:4px 6px;text-align:center;">${it.kondisi === 'B' ? 'Baik' : (it.kondisi === 'KB' ? 'Kurang Baik' : 'Rusak Berat')}</td>
+            <td style="border:1px solid #0f172a;padding:4px 6px;text-align:right;font-family:monospace;">${it.totalHarga.toLocaleString('id-ID')},00</td>
+          </tr>
+        `).join('');
+
+      const leftLogo = logos.pemkab ? `<img src="${logos.pemkab}" style="width:68px;height:68px;object-fit:contain;" alt="Logo Pemkab" />` : `<div style="width:68px;"></div>`;
+      const rightLogo = logos.sekolah ? `<img src="${logos.sekolah}" style="width:68px;height:68px;object-fit:contain;" alt="Logo Sekolah" />` : `<div style="width:68px;"></div>`;
+
+      return `
+        <div style="font-family:'Times New Roman',Times,serif;color:#0f172a;font-size:10.5pt;line-height:1.4;">
+          <table style="width:100%;border-bottom:4px double #0f172a;padding-bottom:8px;margin-bottom:14px;">
+            <tr>
+              <td style="width:76px;vertical-align:middle;text-align:left;">${leftLogo}</td>
+              <td style="text-align:center;vertical-align:middle;">
+                <div style="font-weight:bold;font-size:11pt;text-transform:uppercase;">PEMERINTAH KABUPATEN ${escapeHtml(meta.kabupaten)}</div>
+                <div style="font-weight:bold;font-size:12pt;text-transform:uppercase;">${escapeHtml(meta.unit)}</div>
+                <div style="font-weight:bold;font-size:13.5pt;text-transform:uppercase;">${escapeHtml(meta.sekolah)}</div>
+                <div style="font-size:8.5pt;color:#334155;">Alamat : ${escapeHtml(meta.alamat)}</div>
+                <div style="font-size:8.5pt;color:#334155;">Email: ${escapeHtml(meta.email)} / NPSN: ${escapeHtml(meta.npsn)}</div>
+                <div style="font-size:8.5pt;font-family:monospace;color:#334155;">Kode Lokasi: ${escapeHtml(meta.kodeLokasi)}</div>
+              </td>
+              <td style="width:76px;vertical-align:middle;text-align:right;">${rightLogo}</td>
+            </tr>
+          </table>
+
+          <div style="text-align:center;margin-bottom:12px;">
+            <div style="font-weight:bold;font-size:12pt;text-decoration:underline;text-transform:uppercase;">BERITA ACARA</div>
+            <div style="font-weight:bold;font-size:10.5pt;text-transform:uppercase;">PEMERIKSAAN DAN INVENTARISASI BARANG ASET TETAP</div>
+            <div style="font-weight:bold;font-size:10.5pt;text-transform:uppercase;">TAHUN ANGGARAN ${meta.tahun}</div>
+            <div style="font-family:monospace;font-size:9.5pt;margin-top:2px;">Nomor: ${escapeHtml(meta.nomorBa)}</div>
+          </div>
+
+          <p style="margin:6px 0;">${hariTgl}, bertempat di SD Negeri Sumber Waru 2, Kabupaten Pamekasan, kami yang bertanda tangan di bawah ini:</p>
+          <table style="width:100%;font-size:10pt;margin:6px 0 8px 10px;">
+            <tr><td style="width:20px;font-weight:bold;">1.</td><td style="width:70px;font-weight:bold;">Nama</td><td style="width:12px;">:</td><td><strong>${escapeHtml(meta.kepsekNama)}</strong></td></tr>
+            <tr><td></td><td>NIP</td><td>:</td><td style="font-family:monospace;">${escapeHtml(meta.kepsekNip)}</td></tr>
+            <tr><td></td><td>Jabatan</td><td>:</td><td>${escapeHtml(meta.kepsekJabatan)} (Pihak Pertama / Penanggung Jawab)</td></tr>
+            <tr><td style="padding-top:6px;font-weight:bold;">2.</td><td style="padding-top:6px;font-weight:bold;">Nama</td><td style="padding-top:6px;">:</td><td style="padding-top:6px;"><strong>${escapeHtml(meta.bendaharaNama)}</strong></td></tr>
+            <tr><td></td><td>NIP</td><td>:</td><td style="font-family:monospace;">${escapeHtml(meta.bendaharaNip)}</td></tr>
+            <tr><td></td><td>Jabatan</td><td>:</td><td>${escapeHtml(meta.bendaharaJabatan)} (Pihak Kedua / Pemeriksa)</td></tr>
+          </table>
+          <p style="margin:6px 0 10px 0;">Telah melaksanakan pemeriksaan dan pencatatan inventarisasi fisik terhadap barang milik daerah/aset tetap hasil Pembelian Tahun ${meta.tahun} yang berada di lingkungan SD Negeri Sumber Waru 2, dengan rincian sebagai berikut:</p>
+
+          <p style="font-weight:bold;margin:8px 0 4px 0;">A. KIB Peralatan dan Mesin</p>
+          <table style="width:100%;border-collapse:collapse;font-size:9pt;">
+            <thead>
+              <tr style="background:#f1f5f9;">
+                <th style="border:1px solid #0f172a;padding:5px;width:28px;">No.</th>
+                <th style="border:1px solid #0f172a;padding:5px;text-align:left;">Kode Barang</th>
+                <th style="border:1px solid #0f172a;padding:5px;text-align:left;">Nama Barang</th>
+                <th style="border:1px solid #0f172a;padding:5px;">No. Register</th>
+                <th style="border:1px solid #0f172a;padding:5px;text-align:left;">Merk / Bahan / Ukuran</th>
+                <th style="border:1px solid #0f172a;padding:5px;">Kondisi</th>
+                <th style="border:1px solid #0f172a;padding:5px;">Jml</th>
+                <th style="border:1px solid #0f172a;padding:5px;text-align:right;">Harga Satuan (Rp)</th>
+                <th style="border:1px solid #0f172a;padding:5px;text-align:right;">Jumlah Harga (Rp)</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${renderPmRows}
+              <tr style="background:#f8fafc;font-weight:bold;">
+                <td colspan="6" style="border:1px solid #0f172a;padding:5px 8px;text-align:right;">TOTAL PERALATAN DAN MESIN</td>
+                <td style="border:1px solid #0f172a;padding:5px;text-align:center;">${pmAll.length}</td>
+                <td style="border:1px solid #0f172a;padding:5px;"></td>
+                <td style="border:1px solid #0f172a;padding:5px 6px;text-align:right;font-family:monospace;">${totalPM.toLocaleString('id-ID')},00</td>
+              </tr>
+            </tbody>
+          </table>
+          <p style="font-size:8.5pt;font-style:italic;color:#475569;margin:3px 0 10px 0;">Catatan: ${formatConditionSummary(pmAll)} dan berada di sekolah (asal usul: Pembelian ${meta.tahun}).</p>
+
+          <p style="font-weight:bold;margin:8px 0 4px 0;">B. KIB Aset Tetap Lainnya (Buku/Perpustakaan)</p>
+          <table style="width:100%;border-collapse:collapse;font-size:9pt;">
+            <thead>
+              <tr style="background:#f1f5f9;">
+                <th style="border:1px solid #0f172a;padding:5px;width:28px;">No.</th>
+                <th style="border:1px solid #0f172a;padding:5px;text-align:left;">Kategori / Nama Barang</th>
+                <th style="border:1px solid #0f172a;padding:5px;text-align:left;">Kode Barang</th>
+                <th style="border:1px solid #0f172a;padding:5px;">No. Register</th>
+                <th style="border:1px solid #0f172a;padding:5px;text-align:left;">Spesifikasi / Ukuran</th>
+                <th style="border:1px solid #0f172a;padding:5px;">Kondisi</th>
+                <th style="border:1px solid #0f172a;padding:5px;text-align:right;">Jumlah Harga (Rp)</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${renderAtlRows}
+              <tr style="background:#f8fafc;font-weight:bold;">
+                <td colspan="6" style="border:1px solid #0f172a;padding:5px 8px;text-align:right;">TOTAL ASET TETAP LAINNYA</td>
+                <td style="border:1px solid #0f172a;padding:5px 6px;text-align:right;font-family:monospace;">${totalATL.toLocaleString('id-ID')},00</td>
+              </tr>
+            </tbody>
+          </table>
+          <p style="font-size:8.5pt;font-style:italic;color:#475569;margin:3px 0 10px 0;">Catatan: Terdiri dari ${atlItems.length} item judul buku. ${formatConditionSummary(atlItems)}, dan berada di sekolah.</p>
+
+          <p style="font-weight:bold;margin:8px 0 4px 0;">C. Rekapitulasi Total Nilai Aset</p>
+          <table style="width:100%;border-collapse:collapse;font-size:10pt;">
+            <tbody>
+              <tr>
+                <td style="border:1px solid #0f172a;padding:5px 8px;">Total KIB Peralatan dan Mesin</td>
+                <td style="border:1px solid #0f172a;padding:5px;text-align:center;width:36px;">Rp</td>
+                <td style="border:1px solid #0f172a;padding:5px 8px;text-align:right;font-family:monospace;width:140px;">${totalPM.toLocaleString('id-ID')},00</td>
+              </tr>
+              <tr>
+                <td style="border:1px solid #0f172a;padding:5px 8px;">Total KIB Aset Tetap Lainnya</td>
+                <td style="border:1px solid #0f172a;padding:5px;text-align:center;">Rp</td>
+                <td style="border:1px solid #0f172a;padding:5px 8px;text-align:right;font-family:monospace;">${totalATL.toLocaleString('id-ID')},00</td>
+              </tr>
+              <tr style="background:#f1f5f9;font-weight:bold;">
+                <td style="border:1px solid #0f172a;padding:6px 8px;">TOTAL KESELURUHAN ASET</td>
+                <td style="border:1px solid #0f172a;padding:6px;text-align:center;">Rp</td>
+                <td style="border:1px solid #0f172a;padding:6px 8px;text-align:right;font-family:monospace;">${totalAll.toLocaleString('id-ID')},00</td>
+              </tr>
+            </tbody>
+          </table>
+          <p style="margin:6px 0 12px 0;"><strong>Terbilang:</strong> <em>${terbilang(totalAll)}.</em></p>
+
+          <p style="margin:10px 0 16px 0;">Demikian Berita Acara Pemeriksaan dan Inventarisasi Barang Aset Tetap ini dibuat dengan sebenarnya dalam rangkap secukupnya untuk dipergunakan sebagaimana mestinya.</p>
+
+          <table style="width:100%;text-align:center;margin-top:20px;font-size:10.5pt;">
+            <tr>
+              <td style="width:50%;vertical-align:top;">
+                <div>Mengetahui,</div>
+                <div>Kepala Sekolah</div>
+                <div style="height:60px;display:flex;align-items:center;justify-content:center;">${signatures.kepsek ? `<img src="${signatures.kepsek}" style="max-height:56px;object-fit:contain;" alt="TTD Kepsek" />` : ''}</div>
+                <div style="font-weight:bold;text-decoration:underline;text-transform:uppercase;">(${escapeHtml(meta.kepsekNama)})</div>
+                <div style="font-family:monospace;font-size:9.5pt;">NIP: ${escapeHtml(meta.kepsekNip)}</div>
+              </td>
+              <td style="width:50%;vertical-align:top;">
+                <div>${escapeHtml(meta.tanggal)}</div>
+                <div>Yang Melaksanakan, ${escapeHtml(meta.bendaharaJabatan)}</div>
+                <div style="height:60px;display:flex;align-items:center;justify-content:center;">${signatures.bendahara ? `<img src="${signatures.bendahara}" style="max-height:56px;object-fit:contain;" alt="TTD Bendahara" />` : ''}</div>
+                <div style="font-weight:bold;text-decoration:underline;text-transform:uppercase;">(${escapeHtml(meta.bendaharaNama)})</div>
+                <div style="font-family:monospace;font-size:9.5pt;">NIP: ${escapeHtml(meta.bendaharaNip)}</div>
+              </td>
+            </tr>
+          </table>
+        </div>
+      `;
+    }
+
+    function renderBaPreviewContent() {
+      const meta = getActiveMeta();
+      const useGrouped = document.getElementById('ba-toggle-group')?.checked ?? true;
+      document.getElementById('ba-preview-content').innerHTML = buildOfficialBaInnerHtml(meta, items, useGrouped);
+    }
+
+    function openBaPreviewModal() {
+      renderBaPreviewContent();
+      const modal = document.getElementById('modal-ba-preview');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeBaPreviewModal() {
+      const modal = document.getElementById('modal-ba-preview');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function printBeritaAcara() {
+      const content = document.getElementById('ba-preview-content').innerHTML;
+      const win = window.open('', '_blank', 'width=900,height=700');
+      win.document.write(`<!DOCTYPE html><html><head><title>Berita Acara Pemeriksaan & Inventarisasi Aset</title><style>body{padding:24px;margin:0;} @media print{body{padding:0;}}</style></head><body>${content}<script>setTimeout(()=>window.print(),400);<\/script></body></html>`);
+      win.document.close();
+    }
+
+    function downloadBeritaAcaraDoc() {
+      const meta = getActiveMeta();
+      const useGrouped = document.getElementById('ba-toggle-group')?.checked ?? true;
+      const bodyHtml = buildOfficialBaInnerHtml(meta, items, useGrouped);
+      const docHtml = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="utf-8"><title>Berita Acara ${escapeHtml(meta.sekolah)}</title></head><body style="margin:24px;">${bodyHtml}</body></html>`;
+      const blob = new Blob(['\ufeff', docHtml], { type: 'application/msword' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `BERITA_ACARA_${BULAN_NAMES[meta.bulanIndex].toUpperCase()}_${meta.tahun}_SDN_SUMBER_WARU_2.doc`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast('File Berita Acara (.doc) siap dibuka di Microsoft Word.', 'success');
+    }
+
+    function buildBeritaAcaraHtmlDocument(meta, targetItems = []) {
+      const inner = buildOfficialBaInnerHtml(meta, targetItems, true);
+      return `<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <title>Berita Acara Inventarisasi Aset - ${escapeHtml(meta.sekolah)}</title>
+  <style>
+    body { max-width: 900px; margin: 0 auto; padding: 28px; color: #0f172a; }
+    @media print { .no-print { display: none; } body { padding: 0; } }
+  </style>
+</head>
+<body>
+  <div class="no-print" style="text-align:right;margin-bottom:14px;">
+    <button onclick="window.print()" style="padding:8px 16px;background:#0f172a;color:#fff;border:none;border-radius:6px;cursor:pointer;font-weight:bold;font-family:Arial,sans-serif;">Cetak / Simpan PDF</button>
+  </div>
+  ${inner}
+</body>
+</html>`;
+    }
+
+    // Data asli 49 item dari KIB Aset Tetap Lainnya.pdf (28) & KIB Peralatan dan Mesin.pdf (21)
+    function loadSampleData() {
+      const books = [
+        ['Bahasa Indonesia kelas 1 (Deep Learning)', '1.3.5.01.01.05.002', '454038', 480000, 'KIR K1'],
+        ['Matematika kelas 1 (Deep Learning)', '1.3.5.01.01.06.001', '454039', 480000, 'KIR K1'],
+        ['Pendidikan Pancasila kelas 1 (Deep Learning)', '1.3.5.01.01.01.003', '454040', 480000, 'KIR K1'],
+        ['Bahasa Indonesia kelas 2 (Deep Learning)', '1.3.5.01.01.05.002', '454041', 384000, 'KIR K2'],
+        ['Matematika kelas 2 (Deep Learning)', '1.3.5.01.01.06.001', '454042', 384000, 'KIR K2'],
+        ['Pendidikan Pancasila kelas 2 (Deep Learning)', '1.3.5.01.01.01.003', '454043', 384000, 'KIR K2'],
+        ['IPAS kelas 3 (Deep Learning)', '1.3.5.01.01.01.003', '454044', 432000, 'KIR K3'],
+        ['Pendidikan Pancasila kelas 3 (Deep Learning)', '1.3.5.01.01.01.003', '454045', 432000, 'KIR K3'],
+        ['Bahasa Indonesia kelas 4 (Deep Learning)', '1.3.5.01.01.05.002', '454046', 432000, 'KIR K4'],
+        ['Matematika kelas 4 (Deep Learning)', '1.3.5.01.01.06.001', '454047', 432000, 'KIR K4'],
+        ['IPAS kelas 4 (Deep Learning)', '1.3.5.01.01.01.003', '454048', 432000, 'KIR K4'],
+        ['Pendidikan Pancasila kelas 4 (Deep Learning)', '1.3.5.01.01.01.003', '454049', 432000, 'KIR K4'],
+        ['Bahasa Indonesia kelas 5 (Deep Learning)', '1.3.5.01.01.05.002', '454050', 288000, 'KIR K5'],
+        ['Bahasa Inggris kelas 5 (Deep Learning)', '1.3.5.01.01.05.003', '454051', 288000, 'KIR K5'],
+        ['Matematika kelas 5 (Deep Learning)', '1.3.5.01.01.06.001', '454052', 288000, 'KIR K5'],
+        ['IPAS kelas 5 (Deep Learning)', '1.3.5.01.01.01.003', '454053', 288000, 'KIR K5'],
+        ['Pendidikan Pancasila kelas 5 (Deep Learning)', '1.3.5.01.01.01.003', '454054', 288000, 'KIR K5'],
+        ['Bahasa Indonesia kelas 6 (Deep Learning)', '1.3.5.01.01.05.002', '454055', 276000, 'KIR K6'],
+        ['Matematika kelas 6 (Deep Learning)', '1.3.5.01.01.06.001', '454056', 276000, 'KIR K6'],
+        ['IPAS kelas 6 (Deep Learning)', '1.3.5.01.01.01.003', '454057', 322000, 'KIR K6'],
+        ['Pendidikan Pancasila kelas 6 (Deep Learning)', '1.3.5.01.01.01.003', '454058', 322000, 'KIR K6'],
+        ['Jurnal 7 Kebiasaan Anak Indonesia Hebat', '1.3.5.01.01.01.003', '454059', 150000, 'KANTOR'],
+        ['Buku PAI & Budi Pekerti kelas 1 global', '1.3.5.01.01.03.001', '454060', 48000, 'KIR K1'],
+        ['Buku PAI & Budi Pekerti kelas 2 global', '1.3.5.01.01.03.001', '454061', 48000, 'KIR K2'],
+        ['Buku PAI & Budi Pekerti kelas 3 global', '1.3.5.01.01.03.001', '454062', 48000, 'KIR K3'],
+        ['Buku PAI & Budi Pekerti kelas 4 global', '1.3.5.01.01.03.001', '454063', 48000, 'KIR K4'],
+        ['Buku PAI & Budi Pekerti kelas 5 global', '1.3.5.01.01.03.001', '454064', 48000, 'KIR K5'],
+        ['Buku PAI & Budi Pekerti kelas 6 global', '1.3.5.01.01.03.001', '454065', 48000, 'KIR K6']
+      ].map(([nama, kode, register, harga, room]) => ({
+        nama, merk: '-', seri: '-', ukuran: nama.includes('Jurnal') ? '20x25 cm' : '30x35 cm',
+        bahan: 'Kertas', tahun: '2026', kode, register, harga, kondisi: 'B', room, ket: 'Barang ada di sekolah'
+      }));
+
+      const laptop = [{
+        nama: 'Lap Top', merk: 'HP', seri: '-', ukuran: '14 inch',
+        bahan: 'Plastik', tahun: '2026', kode: '1.3.2.10.01.02.002', register: '201443',
+        harga: 10500000, kondisi: 'B', room: 'KANTOR', ket: 'Barang ada di sekolah'
+      }];
+
+      const benches = Array.from({ length: 20 }, (_, i) => ({
+        nama: 'Bangku Sekolah', merk: '-', seri: '-', ukuran: i === 13 ? '50x80cm, 40x70cm' : '-',
+        bahan: 'Kayu Jati', tahun: '2026', kode: '1.3.2.05.02.01.034', register: String(207705 + i),
+        harga: 830000, kondisi: 'B', room: `KIR K${(i % 6) + 1}`, ket: 'Barang ada di sekolah'
+      }));
+
+      items = [...books, ...laptop, ...benches];
+      selectedIndices.clear();
+      refreshUI();
+      showToast('Berhasil memuat 49 item asli KIB 2026 (Rp 35.358.000).', 'success');
+    }
+
+    function removeDuplicates() {
+      const seen = new Set();
+      const before = items.length;
+      saveUndoSnapshot('Hapus duplikat');
+      items = items.filter(it => {
+        if (!it.kode || !it.register || it.register === '-') return true;
+        const key = `${it.kode}|${it.register}|${it.room}`.trim();
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
+      const removed = before - items.length;
+      if (removed === 0) lastUndoSnapshot = null;
+      selectedIndices.clear();
+      refreshUI();
+      showToast(removed > 0 ? `${removed} item duplikat berhasil dibersihkan.` : 'Tidak ditemukan item duplikat.', removed > 0 ? 'success' : 'info', removed > 0);
+    }
+
+    function clearBaLogOnly() {
+      if (beritaAcaraLog.length === 0) {
+        showToast('Log Berita Acara bulan ini sudah kosong.', 'info');
+        return;
+      }
+      if (!confirm(`Hapus seluruh ${beritaAcaraLog.length} catatan log Berita Acara bulan ${BULAN_NAMES[activeMonth]}?`)) return;
+      beritaAcaraLog = [];
+      refreshUI();
+      showToast('Log Berita Acara berhasil dibersihkan.', 'success');
+    }
+
+    function clearAllItems() {
+      if (items.length === 0 && beritaAcaraLog.length === 0) return;
+      if (!confirm(`Yakin ingin mengosongkan seluruh data bulan ${BULAN_NAMES[activeMonth]}?`)) return;
+      saveUndoSnapshot(`Kosongkan data ${BULAN_NAMES[activeMonth]}`);
+      items = [];
+      beritaAcaraLog = [];
+      selectedIndices.clear();
+      refreshUI();
+      showToast(`Data bulan ${BULAN_NAMES[activeMonth]} telah dikosongkan.`, 'info', true);
+    }
+
+    function openAddItemModal() {
+      const meta = getActiveMeta();
+      document.getElementById('add-ba-nomor').value = getEffectiveBaNomor(activeMonth);
+      document.getElementById('add-ba-tanggal').value = meta.tanggal;
+      const modal = document.getElementById('modal-add-item');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeAddItemModal() {
+      const modal = document.getElementById('modal-add-item');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function submitNewItem(e) {
+      e.preventDefault();
+      const newItem = {
+        nama: document.getElementById('add-nama').value.trim(),
+        merk: document.getElementById('add-merk').value.trim() || '-',
+        seri: document.getElementById('add-seri').value.trim() || '-',
+        ukuran: document.getElementById('add-ukuran').value.trim() || '-',
+        bahan: document.getElementById('add-bahan').value.trim() || '-',
+        tahun: String(document.getElementById('add-tahun').value || '2026'),
+        kode: document.getElementById('add-kode').value.trim() || '-',
+        register: document.getElementById('add-register').value.trim() || '-',
+        harga: Number(document.getElementById('add-harga').value) || 0,
+        kondisi: document.getElementById('add-kondisi').value || 'B',
+        room: document.getElementById('add-room').value || 'KANTOR',
+        ket: document.getElementById('add-ket').value.trim() || 'Barang baru ditambahkan'
+      };
+      const baNomor = document.getElementById('add-ba-nomor').value.trim() || getActiveMeta().nomorBa;
+      const baTanggal = document.getElementById('add-ba-tanggal').value.trim() || getActiveMeta().tanggal;
+      const shouldOpenBa = document.getElementById('add-open-ba').checked;
+
+      items.push(newItem);
+      beritaAcaraLog.push({ nomor: baNomor, tanggal: baTanggal, ...newItem });
+
+      document.getElementById('form-add-item').reset();
+      document.getElementById('add-merk').value = '-';
+      document.getElementById('add-seri').value = '-';
+      document.getElementById('add-tahun').value = newItem.tahun;
+      document.getElementById('add-harga').value = '0';
+      document.getElementById('add-ket').value = 'Barang baru ditambahkan';
+      closeAddItemModal();
+      refreshUI();
+      showToast(`"${newItem.nama}" ditambahkan & dicatat di Berita Acara.`, 'success');
+
+      if (shouldOpenBa) openBaPreviewModal();
+    }
+
+    function updateItemRoom(idx, newRoom) {
+      if (items[idx] && items[idx].room !== newRoom) {
+        const oldRoom = items[idx].room;
+        items[idx].room = newRoom;
+        beritaAcaraLog.push({
+          nomor: `MUT-${String(beritaAcaraLog.length + 1).padStart(3, '0')}/SDN-SW2/${items[idx].tahun || '2026'}`,
+          tanggal: getActiveMeta().tanggal,
+          nama: `[MUTASI ${oldRoom} → ${newRoom}] ${items[idx].nama}`,
+          kode: items[idx].kode,
+          register: items[idx].register,
+          room: newRoom,
+          kondisi: items[idx].kondisi,
+          harga: Number(items[idx].harga) || 0
+        });
+        refreshUI();
+        showToast(`Mutasi "${items[idx].nama}" ke ${newRoom} tercatat.`, 'info');
+      }
+    }
+
+    function updateItemCondition(idx, newCond) {
+      if (items[idx]) {
+        items[idx].kondisi = newCond;
+        saveMonthlyDataToStorage();
+        updateDashboard();
+      }
+    }
+
+    function deleteItem(idx) {
+      const removed = items[idx];
+      saveUndoSnapshot(removed ? `Hapus "${removed.nama}"` : 'Hapus item');
+      if (removed) {
+        beritaAcaraLog.push({
+          nomor: `HPS-${String(beritaAcaraLog.length + 1).padStart(3, '0')}/SDN-SW2/${removed.tahun || '2026'}`,
+          tanggal: getActiveMeta().tanggal,
+          nama: `[PENGHAPUSAN] ${removed.nama}`,
+          kode: removed.kode,
+          register: removed.register,
+          room: removed.room,
+          kondisi: removed.kondisi,
+          harga: Number(removed.harga) || 0
+        });
+      }
+      items.splice(idx, 1);
+      selectedIndices.clear();
+      refreshUI();
+      showToast('Item dihapus & dicatat di Berita Acara Penghapusan.', 'info', true);
+    }
+
+    async function handleExcelUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      try {
+        const buffer = await file.arrayBuffer();
+        const wb = XLSX.read(buffer, { type: 'array' });
+        let added = 0;
+        let skipped = 0;
+        const existingKeys = new Set(items.map(it => `${it.kode}|${it.register}|${it.room}`.trim()));
+        wb.SheetNames.forEach(sheetName => {
+          const norm = sheetName.trim().toUpperCase();
+          if (!ROOM_LIST.includes(norm)) return;
+          const rows = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], { header: 1, defval: '' });
+          let startIdx = rows.findIndex(r => String(r[0]).trim() === '1' && String(r[1]).trim() === '2');
+          if (startIdx === -1) return;
+          for (let i = startIdx + 1; i < rows.length; i++) {
+            const r = rows[i];
+            const no = Number(r[0]);
+            const nama = String(r[1] || '').trim();
+            if (!no || !nama) continue;
+            const kode = String(r[7] || '').trim();
+            const register = String(r[8] || '').trim();
+            const key = `${kode}|${register}|${norm}`;
+            if (kode && register && register !== '-' && existingKeys.has(key)) {
+              skipped++;
+              continue;
+            }
+            existingKeys.add(key);
+            const harga = Number(String(r[9] || '0').replace(/[^0-9.-]/g, '')) || 0;
+            const kondisi = r[12] ? 'RB' : (r[11] ? 'KB' : 'B');
+            items.push({
+              nama, merk: String(r[2] || '-'), seri: String(r[3] || '-'),
+              ukuran: String(r[4] || ''), bahan: String(r[5] || ''),
+              tahun: String(r[6] || ''), kode,
+              register, harga, kondisi, room: norm, ket: String(r[13] || '')
+            });
+            added++;
+          }
+        });
+        refreshUI();
+        showToast(
+          skipped > 0
+            ? `Berhasil mengimpor ${added} item (${skipped} duplikat dilewati otomatis).`
+            : `Berhasil mengimpor ${added} item dari "${file.name}".`,
+          'success'
+        );
+      } catch (err) {
+        console.error(err);
+        showToast('Gagal membaca file Excel.', 'error');
+      }
+      event.target.value = '';
+    }
+
+    async function handleCsvUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      try {
+        const text = await file.text();
+        const parseLine = (line) => {
+          const out = [];
+          let cur = '';
+          let inQuotes = false;
+          for (let i = 0; i < line.length; i++) {
+            const ch = line[i];
+            if (ch === '"' && line[i + 1] === '"') { cur += '"'; i++; }
+            else if (ch === '"') { inQuotes = !inQuotes; }
+            else if (ch === ',' && !inQuotes) { out.push(cur.trim()); cur = ''; }
+            else { cur += ch; }
+          }
+          out.push(cur.trim());
+          return out;
+        };
+        const lines = text.replace(/^\uFEFF/, '').split(/\r?\n/).filter(l => l.trim().length > 0);
+        if (lines.length < 2) {
+          showToast('File CSV kosong atau tidak memiliki baris data.', 'warning');
+          event.target.value = '';
+          return;
+        }
+        let added = 0;
+        for (let i = 1; i < lines.length; i++) {
+          const cols = parseLine(lines[i]);
+          if (cols.length < 10) continue;
+          const nama = cols[1] || '';
+          if (!nama) continue;
+          const room = (cols[11] || ROOM_LIST[0]).toUpperCase();
+          if (!ROOM_LIST.includes(room)) ROOM_LIST.push(room);
+          items.push({
+            nama,
+            merk: cols[2] || '-',
+            seri: cols[3] || '-',
+            ukuran: cols[4] || '-',
+            bahan: cols[5] || '-',
+            tahun: cols[6] || '2026',
+            kode: cols[7] || '-',
+            register: cols[8] || '-',
+            harga: Number(String(cols[9] || '0').replace(/[^0-9.-]/g, '')) || 0,
+            kondisi: ['B', 'KB', 'RB'].includes((cols[10] || 'B').toUpperCase()) ? cols[10].toUpperCase() : 'B',
+            room,
+            ket: cols[12] || ''
+          });
+          added++;
+        }
+        try { localStorage.setItem(ROOM_STORAGE_KEY, JSON.stringify(ROOM_LIST)); } catch (e) {}
+        refreshUI();
+        showToast(`Berhasil mengimpor ${added} item dari CSV "${file.name}".`, 'success');
+      } catch (err) {
+        console.error(err);
+        showToast('Gagal membaca file CSV.', 'error');
+      }
+      event.target.value = '';
+    }
+
+    async function handlePdfUpload(event) {
+      const files = Array.from(event.target.files || []);
+      if (!files.length) return;
+      if (!window.pdfjsLib) {
+        showToast('Library PDF.js belum siap dimuat. Pastikan koneksi internet aktif.', 'error');
+        event.target.value = '';
+        return;
+      }
+      showToast(`Membaca dan mengekstrak tabel dari ${files.length} file PDF...`, 'info');
+      let added = 0;
+      let skipped = 0;
+      const pdfTargetMode = document.getElementById('pdf-target-room')?.value || 'AUTO';
+      const existingKeys = new Set(items.map(it => `${it.kode}|${it.register}|${pdfTargetMode === 'AUTO' ? '' : it.room}`.trim()));
+
+      const parseRupiah = (str) => {
+        if (!str) return 0;
+        const decDotMatches = [...str.matchAll(/(?:Rp\.?\s*)?(\d{1,3}(?:\.\d{3})+,\d{2})/gi)];
+        if (decDotMatches.length > 0) {
+          const last = decDotMatches[decDotMatches.length - 1][1];
+          return parseInt(last.replace(/\./g, '').replace(/,\d{2}$/, ''), 10) || 0;
+        }
+        const decPlainMatches = [...str.matchAll(/(?:Rp\.?\s*)?(\d{4,12},\d{2})/gi)];
+        if (decPlainMatches.length > 0) {
+          const last = decPlainMatches[decPlainMatches.length - 1][1];
+          return parseInt(last.replace(/,\d{2}$/, ''), 10) || 0;
+        }
+        const dotMatches = [...str.matchAll(/(?:Rp\.?\s*)?(\d{1,3}(?:\.\d{3})+)(?!\d)/gi)];
+        if (dotMatches.length > 0) {
+          const last = dotMatches[dotMatches.length - 1][1];
+          return parseInt(last.replace(/\./g, ''), 10) || 0;
+        }
+        const rpMatch = str.match(/Rp\.?\s*(\d{4,12})/i);
+        if (rpMatch) {
+          return parseInt(rpMatch[1], 10) || 0;
+        }
+        return 0;
+      };
+
+      const guessRoom = (text) => {
+        const t = String(text || '').toLowerCase();
+        const numMatch = t.match(/\b(?:kelas|kls\.?|k)\s*([1-6])\b/);
+        if (numMatch) {
+          const roomName = `KIR K${numMatch[1]}`;
+          return ROOM_LIST.includes(roomName) ? roomName : 'KANTOR';
+        }
+        const romanMap = { vi: '6', iv: '4', v: '5', iii: '3', ii: '2', i: '1' };
+        const romanMatch = t.match(/\b(?:kelas|kls\.?)\s*(vi|iv|v|iii|ii|i)\b/);
+        if (romanMatch) {
+          const roomName = `KIR K${romanMap[romanMatch[1]]}`;
+          return ROOM_LIST.includes(roomName) ? roomName : 'KANTOR';
+        }
+        if (/kantor|laptop|lap top|printer|jurnal/i.test(t)) return 'KANTOR';
+        return 'KANTOR';
+      };
+
+      for (const file of files) {
+        try {
+          const buffer = await file.arrayBuffer();
+          const pdf = await pdfjsLib.getDocument({ data: buffer }).promise;
+          const isPeralatan = /peralatan|mesin/i.test(file.name);
+
+          for (let p = 1; p <= pdf.numPages; p++) {
+            const page = await pdf.getPage(p);
+            const content = await page.getTextContent();
+            const rawJoined = content.items.map(it => (it.str || '').trim()).filter(Boolean).join(' ');
+
+            const linesMap = {};
+            for (const it of content.items) {
+              const str = (it.str || '').trim();
+              if (!str) continue;
+              const y = Math.round(it.transform[5] / 4) * 4;
+              if (!linesMap[y]) linesMap[y] = [];
+              linesMap[y].push({ x: it.transform[4], str });
+            }
+
+            const sortedYs = Object.keys(linesMap).map(Number).sort((a, b) => b - a);
+            const rowsText = sortedYs.map(y =>
+              linesMap[y].sort((a, b) => a.x - b.x).map(it => it.str).join(' ')
+            );
+
+            const KODE_FLEX_RE = /(1\s*\.\s*3\s*\.\s*\d(?:\s*\.\s*\d{2}){3,5}(?:\s*\.\s*\d{2,4})?)/g;
+            const KODE_STD_RE = /(1\.3\.\d(?:\.\d{2}){3,5}(?:\.\d{2,4})?)/g;
+            const KODE_CLEAN = (raw) => raw.replace(/\s+/g, '');
+
+            const candidateLines = [];
+            for (const rawLine of rowsText) {
+              const normalizedLine = rawLine.replace(KODE_FLEX_RE, (m) => ` ${KODE_CLEAN(m)} `);
+              const matches = [...normalizedLine.matchAll(KODE_STD_RE)];
+              if (matches.length <= 1) {
+                if (matches.length === 1) candidateLines.push(normalizedLine);
+              } else {
+                const parts = normalizedLine.split(/(?=1\.3\.\d(?:\.\d{2}){3,5})/);
+                for (const part of parts) {
+                  if (/(1\.3\.\d(?:\.\d{2}){3,5})/.test(part)) candidateLines.push(part.trim());
+                }
+              }
+            }
+
+            if (candidateLines.length === 0 && rawJoined.length > 0) {
+              const fullPageText = rawJoined.replace(KODE_FLEX_RE, (m) => ` ${KODE_CLEAN(m)} `);
+              const parts = fullPageText.split(/(?=1\.3\.\d(?:\.\d{2}){3,5})/);
+              for (const part of parts) {
+                if (/(1\.3\.\d(?:\.\d{2}){3,5})/.test(part)) candidateLines.push(part.trim());
+              }
+            }
+
+            for (const line of candidateLines) {
+              const kodeMatch = line.match(/(1\.3\.\d(?:\.\d{2}){3,5}(?:\.\d{2,4})?)/);
+              if (!kodeMatch) continue;
+              const kode = kodeMatch[1];
+
+              const harga = parseRupiah(line);
+
+              const lineNoPrice = line
+                .replace(kode, ' ')
+                .replace(/(?:Rp\.?\s*)?\d{1,3}(?:\.\d{3})+,\d{2}/gi, ' ')
+                .replace(/(?:Rp\.?\s*)?\d{4,12},\d{2}/gi, ' ')
+                .replace(/(?:Rp\.?\s*)?\d{1,3}(?:\.\d{3})+(?!\d)/gi, ' ')
+                .replace(/Rp\.?\s*\d{4,12}/gi, ' ');
+
+              const regMatch = lineNoPrice.match(/\b(\d{5,7})\b/);
+              const register = regMatch ? regMatch[1] : '-';
+
+              const lineNoReg = register !== '-' ? lineNoPrice.replace(new RegExp(`\\b${register}\\b`), ' ') : lineNoPrice;
+              const yearMatch = lineNoReg.match(/\b(19\d{2}|20\d{2})\b/);
+              const tahun = yearMatch ? yearMatch[1] : String(document.getElementById('quick-tahun').value || 2026);
+
+              const sizeMatch = lineNoReg.match(/(\d+\s*cm\s*[xX]\s*\d+\s*cm(?:\s*,\s*\d+\s*cm\s*[xX]\s*\d+\s*cm)?|\d+\s*[xX]\s*\d+(?:\s*cm)?|\d+\s*inch)/i);
+              const ukuran = sizeMatch ? sizeMatch[1].replace(/\s+/g, ' ').trim() : '-';
+
+              if (harga === 0 && register === '-') continue;
+              const kondisi = /rusak berat/i.test(line) ? 'RB' : (/kurang baik/i.test(line) ? 'KB' : 'B');
+
+              let nama = line
+                .replace(kode, '')
+                .replace(/^\d{1,3}\s+/, '')
+                .replace(/\b\d{1,3}(?:\.\d{3})+,\d{2}\b/g, '')
+                .replace(/\b\d{4,12},\d{2}\b/g, '')
+                .replace(/\bNadia Nur Arifah\b/gi, '')
+                .replace(/\bBarang ada di sekolah\b/gi, '')
+                .replace(/\bPembelian\b/gi, '')
+                .replace(/\b(Baik|Kurang Baik|Rusak Berat)\b/gi, '')
+                .replace(/\b(kertas|kayu jati|kayu|plastik)\b/gi, '')
+                .replace(/\blaptop\s*hp\b/gi, '')
+                .replace(/\b\d+\s*cm\s*[xX]\s*\d+\s*cm(?:\s*,\s*\d+\s*cm\s*[xX]\s*\d+\s*cm)?\b/gi, '')
+                .replace(/\b\d+\s*[xX]\s*\d+(?:\s*cm)?\b/gi, '')
+                .replace(/\b\d+\s*inch\b/gi, '')
+                .replace(/\bSD NEGERI SUMBER WARU 2\b/gi, '')
+                .replace(new RegExp(`\\b${register}\\b`), '')
+                .replace(/\b(?:19\d{2}|20\d{2})\s+\d{1,2}\b/g, '')
+                .replace(new RegExp(`\\b${tahun}\\b`), '')
+                .replace(/\b17\b/g, '')
+                .replace(/\s*-\s*/g, ' ')
+                .replace(/\b\d{1,2}\s*$/, '')
+                .replace(/\s{2,}/g, ' ')
+                .trim();
+
+              if (/lap\s*top/i.test(line)) nama = 'Lap Top';
+              else if (/bangku sekolah/i.test(line)) nama = 'Bangku Sekolah';
+
+              if (!nama || nama.length < 3) {
+                nama = isPeralatan ? 'Peralatan dan Mesin' : 'Buku / Aset Tetap Lainnya';
+              }
+              if (nama.length > 90) nama = nama.slice(0, 90).trim();
+
+              let merk = '-';
+              if (/laptop\s*hp/i.test(line)) merk = 'HP';
+              else if (/epson/i.test(line)) merk = 'Epson';
+              else if (/acer/i.test(line)) merk = 'Acer';
+
+              let bahan = isPeralatan ? '-' : 'Kertas';
+              if (/kayu jati/i.test(line)) bahan = 'Kayu Jati';
+              else if (/kayu/i.test(line)) bahan = 'Kayu';
+              const detectedRoom = guessRoom(`${nama} ${line}`);
+              const targetRooms = pdfTargetMode === 'ALL'
+                ? [...ROOM_LIST]
+                : (pdfTargetMode === 'AUTO'
+                    ? [detectedRoom !== 'KANTOR'
+                        ? detectedRoom
+                        : (/bangku sekolah/i.test(line) ? `KIR K${(added % 6) + 1}` : 'KANTOR')]
+                    : [pdfTargetMode]);
+
+              for (const room of targetRooms) {
+                const isValidReg = register && register !== '-';
+                const key = pdfTargetMode === 'AUTO' ? `${kode}|${register}` : `${kode}|${register}|${room}`;
+                if (kode && isValidReg && existingKeys.has(key)) {
+                  skipped++;
+                  continue;
+                }
+                if (kode && isValidReg) existingKeys.add(key);
+
+                items.push({
+                  nama, merk, seri: '-', ukuran, bahan, tahun,
+                  kode, register, harga, kondisi, room, ket: `Impor PDF: ${file.name}`
+                });
+                added++;
+              }
+            }
+          }
+        } catch (err) {
+          console.error('Gagal memproses PDF:', file.name, err);
+          showToast(`Gagal membaca "${file.name}". Pastikan file PDF bukan hasil scan gambar.`, 'error');
+        }
+      }
+
+      refreshUI();
+      showToast(
+        added > 0
+          ? (skipped > 0
+              ? `Berhasil mengekstrak ${added} item dari PDF (${skipped} duplikat dilewati otomatis).`
+              : `Berhasil mengekstrak ${added} item lengkap dari file PDF!`)
+          : (skipped > 0
+              ? `Semua ${skipped} item di PDF sudah ada (duplikat dilewati).`
+              : 'Tidak ada baris kode barang (1.3.2 / 1.3.5) yang terbaca. Pastikan PDF berisi teks, bukan gambar scan.'),
+        added > 0 ? 'success' : 'warning'
+      );
+      event.target.value = '';
+    }
+
+    function updateDashboard() {
+      const totalItems = items.length;
+      const totalVal = items.reduce((sum, i) => sum + (Number(i.harga) || 0), 0);
+      document.getElementById('stat-total-items').textContent = totalItems;
+      document.getElementById('stat-total-value').textContent = 'Rp ' + totalVal.toLocaleString('id-ID');
+      document.getElementById('stat-baik').textContent = items.filter(i => i.kondisi === 'B').length;
+      document.getElementById('stat-kb').textContent = items.filter(i => i.kondisi === 'KB').length;
+      document.getElementById('stat-rb').textContent = items.filter(i => i.kondisi === 'RB').length;
+    }
+
+    function renderDistributionChart() {
+      const container = document.getElementById('distribution-chart');
+      if (!container) return;
+      const maxCount = Math.max(1, ...ROOM_LIST.map(r => items.filter(i => i.room === r).length));
+      container.innerHTML = ROOM_LIST.map(room => {
+        const count = items.filter(i => i.room === room).length;
+        const pct = Math.round((count / maxCount) * 100);
+        return `
+          <div class="flex items-center gap-3 text-xs">
+            <span class="w-16 font-semibold text-slate-700">${room}</span>
+            <div class="flex-1 bg-slate-100 rounded-full h-2.5 overflow-hidden">
+              <div class="bg-emerald-500 h-2.5 rounded-full transition-all duration-300" style="width:${pct}%"></div>
+            </div>
+            <span class="w-8 text-right font-mono text-slate-600">${count}</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderTable() {
+      const tbody = document.getElementById('items-table-body');
+      const query = (document.getElementById('search-input').value || '').toLowerCase();
+      const filterRoom = document.getElementById('filter-room').value;
+      const filterKondisi = document.getElementById('filter-kondisi')?.value || 'ALL';
+
+      const filtered = items
+        .map((it, idx) => ({ ...it, _idx: idx }))
+        .filter(it => {
+          const matchRoom = filterRoom === 'ALL' || it.room === filterRoom;
+          const matchKondisi = filterKondisi === 'ALL' || it.kondisi === filterKondisi;
+          const matchText = !query || [it.nama, it.kode, it.register, it.merk, it.room, it.tahun].some(v => String(v || '').toLowerCase().includes(query));
+          return matchRoom && matchKondisi && matchText;
+        });
+
+      updateBulkBar();
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="9" class="px-4 py-10 text-center text-slate-400">Belum ada data barang. Klik <strong>Muat Data Contoh (KIB 2026)</strong> atau unggah file PDF/Excel di atas.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map((it, i) => `
+        <tr class="hover:bg-slate-50 transition">
+          <td class="px-3 py-2.5 text-center">
+            <input type="checkbox" ${selectedIndices.has(it._idx) ? 'checked' : ''} onchange="toggleRowSelection(${it._idx}, this.checked)" class="rounded border-slate-300 text-blue-600 focus:ring-blue-500" />
+          </td>
+          <td class="px-3 py-2.5 text-center font-mono text-slate-500">${i + 1}</td>
+          <td class="px-4 py-2.5 font-semibold text-slate-900">${escapeHtml(it.nama)}<div class="text-[10px] font-normal text-slate-400">${it.merk && it.merk !== '-' ? escapeHtml(it.merk) + ' • ' : ''}${escapeHtml(it.bahan || '-')}</div></td>
+          <td class="px-4 py-2.5 font-mono text-[11px] text-slate-600">${escapeHtml(it.kode || '-')}<div class="text-slate-400">Reg: ${escapeHtml(it.register || '-')}</div></td>
+          <td class="px-4 py-2.5 text-center font-mono">${escapeHtml(it.tahun || '-')}</td>
+          <td class="px-4 py-2.5 text-right font-mono font-semibold text-slate-800">
+            <input type="number" min="0" value="${Number(it.harga) || 0}" onchange="updateItemPrice(${it._idx}, this.value)" class="w-24 text-right px-1.5 py-0.5 text-[11px] font-mono border border-slate-200 hover:border-slate-400 rounded bg-white focus:ring-2 focus:ring-emerald-500 focus:outline-none" />
+          </td>
+          <td class="px-4 py-2.5">
+            <select onchange="updateItemRoom(${it._idx}, this.value)" class="px-2 py-1 text-[11px] font-semibold border border-slate-300 rounded-md bg-white">
+              ${ROOM_LIST.map(r => `<option value="${r}" ${it.room === r ? 'selected' : ''}>${r}</option>`).join('')}
+            </select>
+          </td>
+          <td class="px-4 py-2.5 text-center">
+            <select onchange="updateItemCondition(${it._idx}, this.value)" class="px-2 py-1 text-[11px] font-bold border border-slate-300 rounded-md bg-white">
+              <option value="B" ${it.kondisi === 'B' ? 'selected' : ''}>B</option>
+              <option value="KB" ${it.kondisi === 'KB' ? 'selected' : ''}>KB</option>
+              <option value="RB" ${it.kondisi === 'RB' ? 'selected' : ''}>RB</option>
+            </select>
+          </td>
+          <td class="px-4 py-2.5 text-center whitespace-nowrap">
+            <button onclick="openEditItemModal(${it._idx})" title="Edit Detail" class="text-slate-400 hover:text-emerald-600 transition mr-1.5"><i class="ph-bold ph-pencil-simple text-base"></i></button>
+            <button onclick="deleteItem(${it._idx})" title="Hapus" class="text-slate-400 hover:text-rose-600 transition"><i class="ph-bold ph-trash text-base"></i></button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function updateItemPrice(idx, val) {
+      if (items[idx]) {
+        items[idx].harga = Math.max(0, Number(val) || 0);
+        saveMonthlyDataToStorage();
+        updateDashboard();
+      }
+    }
+
+    function refreshUI() {
+      saveMonthlyDataToStorage();
+      syncRoomSelects();
+      const totalSheets = ROOM_LIST.length + 2;
+      const sheetCountEl = document.getElementById('sheet-count-label');
+      const sheetHeaderEl = document.getElementById('sheet-count-header');
+      if (sheetCountEl) sheetCountEl.textContent = totalSheets;
+      if (sheetHeaderEl) sheetHeaderEl.textContent = totalSheets;
+      renderMonthTabs();
+      updateDashboard();
+      renderDistributionChart();
+      renderMonthlyTrendChart();
+      renderTable();
+      updateStorageUsageBadge();
+      const badge = document.getElementById('ba-count-badge');
+      if (badge) badge.textContent = beritaAcaraLog.length;
+    }
+
+    function updateStorageUsageBadge() {
+      const el = document.getElementById('storage-usage-badge');
+      if (!el) return;
+      let totalChars = 0;
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        const v = localStorage.getItem(k) || '';
+        totalChars += k.length + v.length;
+      }
+      const kb = Math.round((totalChars * 2) / 1024);
+      const pct = Math.min(100, Math.round((kb / 5120) * 100));
+      el.textContent = `Penyimpanan lokal: ${kb} KB (${pct}%)`;
+      el.className = `px-2 py-0.5 rounded-full text-[10px] font-semibold ${
+        pct > 80 ? 'bg-rose-100 text-rose-700' : (pct > 50 ? 'bg-amber-100 text-amber-800' : 'bg-slate-200/80 text-slate-700')
+      }`;
+    }
+
+    function compressImageDataUrl(file, maxDim = 400, callback) {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+          const w = Math.max(1, Math.round(img.width * scale));
+          const h = Math.max(1, Math.round(img.height * scale));
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, w, h);
+          callback(canvas.toDataURL('image/png', 0.9));
+        };
+        img.onerror = () => callback(reader.result);
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function renderMonthlyTrendChart() {
+      const container = document.getElementById('monthly-trend-chart');
+      if (!container) return;
+      const totals = monthlyData.map(m => m.items.reduce((s, i) => s + (Number(i.harga) || 0), 0));
+      const maxVal = Math.max(1, ...totals);
+      container.innerHTML = BULAN_NAMES.map((name, idx) => {
+        const val = totals[idx];
+        const pct = val > 0 ? Math.max(8, Math.round((val / maxVal) * 100)) : 4;
+        const isActive = idx === activeMonth;
+        return `
+          <button type="button" onclick="selectMonth(${idx})" title="${name}: Rp ${val.toLocaleString('id-ID')}"
+            class="flex flex-col items-center justify-end h-full gap-1 group cursor-pointer">
+            <div class="w-full rounded-t-md transition-all ${isActive ? 'bg-emerald-600' : 'bg-slate-300 group-hover:bg-emerald-400'}" style="height:${pct}%"></div>
+            <span class="text-[10px] font-bold ${isActive ? 'text-emerald-700' : 'text-slate-500'}">${name.slice(0, 3)}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function promptDeleteRoom() {
+      const name = prompt(`Ketik nama ruangan yang ingin dihapus:\n(${ROOM_LIST.join(', ')})`);
+      if (!name) return;
+      const clean = name.trim().toUpperCase();
+      if (!ROOM_LIST.includes(clean)) {
+        showToast(`Ruangan "${clean}" tidak ditemukan.`, 'warning');
+        return;
+      }
+      if (ROOM_LIST.length <= 1) {
+        showToast('Minimal harus ada 1 ruangan tersisa.', 'warning');
+        return;
+      }
+      ROOM_LIST = ROOM_LIST.filter(r => r !== clean);
+      try { localStorage.setItem(ROOM_STORAGE_KEY, JSON.stringify(ROOM_LIST)); } catch (e) {}
+      refreshUI();
+      showToast(`Ruangan "${clean}" telah dihapus dari daftar.`, 'info');
+    }
+
+    function promptRenameRoom() {
+      const oldNameRaw = prompt(`Ketik nama ruangan yang ingin diubah:\n(${ROOM_LIST.join(', ')})`);
+      if (!oldNameRaw) return;
+      const oldName = oldNameRaw.trim().toUpperCase();
+      if (!ROOM_LIST.includes(oldName)) {
+        showToast(`Ruangan "${oldName}" tidak ditemukan.`, 'warning');
+        return;
+      }
+      const newNameRaw = prompt(`Masukkan nama baru untuk ruangan "${oldName}":`, oldName);
+      if (!newNameRaw) return;
+      const newName = newNameRaw.trim().toUpperCase();
+      if (!newName || newName === oldName) return;
+      if (ROOM_LIST.includes(newName)) {
+        showToast(`Nama ruangan "${newName}" sudah digunakan.`, 'warning');
+        return;
+      }
+      ROOM_LIST = ROOM_LIST.map(r => (r === oldName ? newName : r));
+      monthlyData.forEach(m => {
+        m.items.forEach(it => { if (it.room === oldName) it.room = newName; });
+        m.beritaAcaraLog.forEach(b => { if (b.room === oldName) b.room = newName; });
+      });
+      try { localStorage.setItem(ROOM_STORAGE_KEY, JSON.stringify(ROOM_LIST)); } catch (e) {}
+      refreshUI();
+      showToast(`Ruangan "${oldName}" berhasil diubah menjadi "${newName}".`, 'success');
+    }
+
+    function exportToCsv() {
+      if (items.length === 0) {
+        showToast('Tidak ada data untuk diekspor ke CSV.', 'warning');
+        return;
+      }
+      const headers = ['No', 'Nama Barang', 'Merk', 'No Seri', 'Ukuran', 'Bahan', 'Tahun', 'Kode Barang', 'Register', 'Harga', 'Kondisi', 'Ruangan', 'Keterangan'];
+      const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+      const rows = items.map((it, i) => [
+        i + 1, it.nama, it.merk, it.seri, it.ukuran, it.bahan, it.tahun, it.kode, it.register, Number(it.harga) || 0, it.kondisi, it.room, it.ket
+      ].map(esc).join(','));
+      const csv = '\ufeff' + [headers.map(esc).join(','), ...rows].join('\r\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const meta = getActiveMeta();
+      a.href = url;
+      a.download = `${meta.filename}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast(`File "${meta.filename}.csv" berhasil diunduh.`, 'success');
+    }
+
+    function loadLogosFromStorage() {
+      try {
+        const raw = localStorage.getItem(LOGO_STORAGE_KEY);
+        if (raw) logos = JSON.parse(raw) || { pemkab: '', sekolah: '' };
+      } catch (e) {}
+      applyLogoPreviews();
+    }
+
+    function applyLogoPreviews() {
+      const pImg = document.getElementById('preview-logo-pemkab');
+      const pLbl = document.getElementById('label-logo-pemkab');
+      const sImg = document.getElementById('preview-logo-sekolah');
+      const sLbl = document.getElementById('label-logo-sekolah');
+      if (pImg && pLbl) {
+        if (logos.pemkab) { pImg.src = logos.pemkab; pImg.classList.remove('hidden'); pLbl.innerHTML = 'Logo Pemkab: <strong>aktif</strong>'; }
+        else { pImg.classList.add('hidden'); pLbl.innerHTML = 'Logo Pemkab: <em>belum diunggah</em>'; }
+      }
+      if (sImg && sLbl) {
+        if (logos.sekolah) { sImg.src = logos.sekolah; sImg.classList.remove('hidden'); sLbl.innerHTML = 'Logo Sekolah: <strong>aktif</strong>'; }
+        else { sImg.classList.add('hidden'); sLbl.innerHTML = 'Logo Sekolah: <em>belum diunggah</em>'; }
+      }
+    }
+
+    function handleLogoUpload(event, role) {
+      const file = event.target.files[0];
+      if (!file) return;
+      compressImageDataUrl(file, 400, (dataUrl) => {
+        logos[role] = dataUrl;
+        try { localStorage.setItem(LOGO_STORAGE_KEY, JSON.stringify(logos)); } catch (e) {}
+        applyLogoPreviews();
+        updateStorageUsageBadge();
+        showToast(`Logo ${role === 'pemkab' ? 'Pemkab Pamekasan' : 'Sekolah'} berhasil disimpan (terkompres).`, 'success');
+      });
+      event.target.value = '';
+    }
+
+    function clearLogos() {
+      logos = { pemkab: '', sekolah: '' };
+      try { localStorage.removeItem(LOGO_STORAGE_KEY); } catch (e) {}
+      applyLogoPreviews();
+      showToast('Logo kop surat dihapus.', 'info');
+    }
+
+    function loadSignaturesFromStorage() {
+      try {
+        const raw = localStorage.getItem(SIG_STORAGE_KEY);
+        if (raw) signatures = JSON.parse(raw) || { kepsek: '', bendahara: '' };
+      } catch (e) {}
+      applySignaturePreviews();
+    }
+
+    function applySignaturePreviews() {
+      const kImg = document.getElementById('preview-kepsek-sig');
+      const bImg = document.getElementById('preview-bendahara-sig');
+      if (kImg) {
+        if (signatures.kepsek) { kImg.src = signatures.kepsek; kImg.classList.remove('hidden'); }
+        else { kImg.classList.add('hidden'); }
+      }
+      if (bImg) {
+        if (signatures.bendahara) { bImg.src = signatures.bendahara; bImg.classList.remove('hidden'); }
+        else { bImg.classList.add('hidden'); }
+      }
+    }
+
+    function handleSignatureUpload(event, role) {
+      const file = event.target.files[0];
+      if (!file) return;
+      compressImageDataUrl(file, 400, (dataUrl) => {
+        signatures[role] = dataUrl;
+        try { localStorage.setItem(SIG_STORAGE_KEY, JSON.stringify(signatures)); } catch (e) {}
+        applySignaturePreviews();
+        updateStorageUsageBadge();
+        showToast(`Tanda tangan ${role === 'kepsek' ? 'Kepala Sekolah' : 'Bendahara'} berhasil disimpan (terkompres).`, 'success');
+      });
+      event.target.value = '';
+    }
+
+    function clearSignatures() {
+      signatures = { kepsek: '', bendahara: '' };
+      try { localStorage.removeItem(SIG_STORAGE_KEY); } catch (e) {}
+      applySignaturePreviews();
+      showToast('Gambar tanda tangan dihapus.', 'info');
+    }
+
+    function exportBackupJson() {
+      try {
+        saveMonthlyDataToStorage();
+        const backup = {
+          version: 2,
+          exportedAt: new Date().toISOString(),
+          rooms: ROOM_LIST,
+          monthlyData,
+          signatures,
+          logos
+        };
+        const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `BACKUP_KIR_SDN_SUMBER_WARU_2_${new Date().toISOString().slice(0, 10)}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast('Backup database (.json) berhasil diunduh.', 'success');
+      } catch (err) {
+        console.error(err);
+        showToast('Gagal membuat file backup JSON.', 'error');
+      }
+    }
+
+    async function importBackupJson(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      try {
+        const text = await file.text();
+        const parsed = JSON.parse(text);
+        if (Array.isArray(parsed.rooms) && parsed.rooms.length > 0) {
+          ROOM_LIST = parsed.rooms;
+          try { localStorage.setItem(ROOM_STORAGE_KEY, JSON.stringify(ROOM_LIST)); } catch (e) {}
+        }
+        if (Array.isArray(parsed.monthlyData) && parsed.monthlyData.length === 12) {
+          monthlyData = parsed.monthlyData.map(m => ({
+            items: Array.isArray(m?.items) ? m.items : [],
+            beritaAcaraLog: Array.isArray(m?.beritaAcaraLog) ? m.beritaAcaraLog : []
+          }));
+          items = monthlyData[activeMonth].items;
+          beritaAcaraLog = monthlyData[activeMonth].beritaAcaraLog;
+        }
+        if (parsed.signatures) {
+          signatures = parsed.signatures;
+          try { localStorage.setItem(SIG_STORAGE_KEY, JSON.stringify(signatures)); } catch (e) {}
+          applySignaturePreviews();
+        }
+        if (parsed.logos) {
+          logos = parsed.logos;
+          try { localStorage.setItem(LOGO_STORAGE_KEY, JSON.stringify(logos)); } catch (e) {}
+          applyLogoPreviews();
+        }
+        selectedIndices.clear();
+        refreshUI();
+        showToast('Database berhasil dipulihkan dari file backup.', 'success');
+      } catch (err) {
+        console.error(err);
+        showToast('File backup JSON tidak valid atau rusak.', 'error');
+      }
+      event.target.value = '';
+    }
+
+    function promptAddRoom() {
+      const name = prompt('Masukkan nama ruangan baru (contoh: PERPUSTAKAAN, LAB KOMPUTER):');
+      if (!name) return;
+      const clean = name.trim().toUpperCase();
+      if (!clean) return;
+      if (ROOM_LIST.includes(clean)) {
+        showToast(`Ruangan "${clean}" sudah ada di daftar.`, 'warning');
+        return;
+      }
+      ROOM_LIST.push(clean);
+      try { localStorage.setItem(ROOM_STORAGE_KEY, JSON.stringify(ROOM_LIST)); } catch (e) {}
+      refreshUI();
+      showToast(`Ruangan "${clean}" berhasil ditambahkan.`, 'success');
+    }
+
+    function toggleRowSelection(idx, checked) {
+      if (checked) selectedIndices.add(idx);
+      else selectedIndices.delete(idx);
+      updateBulkBar();
+    }
+
+    function clearSelection() {
+      selectedIndices.clear();
+      const selAll = document.getElementById('select-all-checkbox');
+      if (selAll) selAll.checked = false;
+      renderTable();
+    }
+
+    function toggleSelectAll(checked) {
+      const query = (document.getElementById('search-input')?.value || '').toLowerCase();
+      const filterRoom = document.getElementById('filter-room')?.value || 'ALL';
+      const filterKondisi = document.getElementById('filter-kondisi')?.value || 'ALL';
+      items.forEach((it, idx) => {
+        const matchRoom = filterRoom === 'ALL' || it.room === filterRoom;
+        const matchKondisi = filterKondisi === 'ALL' || it.kondisi === filterKondisi;
+        const matchText = !query || [it.nama, it.kode, it.register, it.merk, it.room, it.tahun].some(v => String(v || '').toLowerCase().includes(query));
+        if (matchRoom && matchKondisi && matchText) {
+          if (checked) selectedIndices.add(idx);
+          else selectedIndices.delete(idx);
+        }
+      });
+      renderTable();
+    }
+
+    function updateBulkBar() {
+      const bar = document.getElementById('bulk-action-bar');
+      const countEl = document.getElementById('bulk-selected-count');
+      if (!bar || !countEl) return;
+      countEl.textContent = selectedIndices.size;
+      if (selectedIndices.size > 0) {
+        bar.classList.remove('hidden');
+        bar.classList.add('flex');
+      } else {
+        bar.classList.add('hidden');
+        bar.classList.remove('flex');
+      }
+    }
+
+    function loadRoomsFromStorage() {
+      try {
+        const raw = localStorage.getItem(ROOM_STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length > 0) ROOM_LIST = parsed;
+        }
+      } catch (e) {}
+    }
+
+    function syncRoomSelects() {
+      const filterEl = document.getElementById('filter-room');
+      const addEl = document.getElementById('add-room');
+      const editEl = document.getElementById('edit-room');
+      const bulkEl = document.getElementById('bulk-target-room');
+      const pdfTargetEl = document.getElementById('pdf-target-room');
+
+      if (filterEl) {
+        const cur = filterEl.value || 'ALL';
+        filterEl.innerHTML =
+          `<option value="ALL">Semua Ruangan (${items.length})</option>` +
+          ROOM_LIST.map(r => {
+            const cnt = items.filter(it => it.room === r).length;
+            return `<option value="${r}">${r} (${cnt})</option>`;
+          }).join('');
+        filterEl.value = ROOM_LIST.includes(cur) ? cur : 'ALL';
+      }
+      const opts = ROOM_LIST.map(r => `<option value="${r}">${r}</option>`).join('');
+      if (addEl) { const c = addEl.value; addEl.innerHTML = opts; if (ROOM_LIST.includes(c)) addEl.value = c; }
+      if (editEl) { const c = editEl.value; editEl.innerHTML = opts; if (ROOM_LIST.includes(c)) editEl.value = c; }
+      if (bulkEl) { bulkEl.innerHTML = opts; }
+      if (pdfTargetEl) {
+        const cur = pdfTargetEl.value || 'AUTO';
+        pdfTargetEl.innerHTML =
+          `<option value="AUTO">Otomatis (deteksi kelas dari PDF — disarankan)</option>` +
+          `<option value="ALL">Semua Ruangan (1 file sama untuk tiap ruang)</option>` +
+          ROOM_LIST.map(r => `<option value="${r}">Khusus ${r}</option>`).join('');
+        pdfTargetEl.value = ['AUTO', 'ALL', ...ROOM_LIST].includes(cur) ? cur : 'AUTO';
+      }
+    }
+
+    function applyBulkMoveRoom() {
+      const target = document.getElementById('bulk-target-room').value;
+      if (!target || selectedIndices.size === 0) return;
+      selectedIndices.forEach(idx => {
+        if (items[idx]) items[idx].room = target;
+      });
+      const count = selectedIndices.size;
+      selectedIndices.clear();
+      refreshUI();
+      showToast(`${count} item dipindahkan ke ${target}.`, 'success');
+    }
+
+    function applyBulkDelete() {
+      if (selectedIndices.size === 0) return;
+      if (!confirm(`Hapus ${selectedIndices.size} item yang dipilih?`)) return;
+      saveUndoSnapshot(`Hapus ${selectedIndices.size} item terpilih`);
+      items = items.filter((_, idx) => !selectedIndices.has(idx));
+      const count = selectedIndices.size;
+      selectedIndices.clear();
+      refreshUI();
+      showToast(`${count} item dihapus.`, 'info', true);
+    }
+
+    function openEditItemModal(idx) {
+      const it = items[idx];
+      if (!it) return;
+      syncRoomSelects();
+      document.getElementById('edit-idx').value = idx;
+      document.getElementById('edit-nama').value = it.nama || '';
+      document.getElementById('edit-merk').value = it.merk || '';
+      document.getElementById('edit-seri').value = it.seri || '';
+      document.getElementById('edit-ukuran').value = it.ukuran || '';
+      document.getElementById('edit-bahan').value = it.bahan || '';
+      document.getElementById('edit-kode').value = it.kode || '';
+      document.getElementById('edit-register').value = it.register || '';
+      document.getElementById('edit-tahun').value = it.tahun || '';
+      document.getElementById('edit-harga').value = Number(it.harga) || 0;
+      document.getElementById('edit-room').value = it.room || ROOM_LIST[0];
+      document.getElementById('edit-kondisi').value = it.kondisi || 'B';
+      document.getElementById('edit-ket').value = it.ket || '';
+      const modal = document.getElementById('modal-edit-item');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeEditItemModal() {
+      const modal = document.getElementById('modal-edit-item');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function submitEditItem(e) {
+      e.preventDefault();
+      const idx = parseInt(document.getElementById('edit-idx').value, 10);
+      if (!items[idx]) return;
+      items[idx] = {
+        ...items[idx],
+        nama: document.getElementById('edit-nama').value.trim(),
+        merk: document.getElementById('edit-merk').value.trim() || '-',
+        seri: document.getElementById('edit-seri').value.trim() || '-',
+        ukuran: document.getElementById('edit-ukuran').value.trim() || '-',
+        bahan: document.getElementById('edit-bahan').value.trim() || '-',
+        kode: document.getElementById('edit-kode').value.trim() || '-',
+        register: document.getElementById('edit-register').value.trim() || '-',
+        tahun: document.getElementById('edit-tahun').value.trim() || '2026',
+        harga: Math.max(0, Number(document.getElementById('edit-harga').value) || 0),
+        room: document.getElementById('edit-room').value,
+        kondisi: document.getElementById('edit-kondisi').value,
+        ket: document.getElementById('edit-ket').value.trim()
+      };
+      closeEditItemModal();
+      refreshUI();
+      showToast('Detail barang berhasil diperbarui.', 'success');
+    }
+
+    function printLabels() {
+      const filterRoom = document.getElementById('filter-room').value;
+      const list = selectedIndices.size > 0
+        ? items.filter((_, i) => selectedIndices.has(i))
+        : items.filter(it => filterRoom === 'ALL' || it.room === filterRoom);
+      if (list.length === 0) {
+        showToast('Tidak ada barang untuk dicetak labelnya.', 'warning');
+        return;
+      }
+      const meta = getActiveMeta();
+      const labelCols = parseInt(document.getElementById('label-cols')?.value || '2', 10) || 2;
+      const win = window.open('', '_blank', 'width=900,height=650');
+      const cards = list.map(it => {
+        const qrData = encodeURIComponent(`${meta.sekolah} | ${it.nama} | Kode: ${it.kode || '-'} | Reg: ${it.register || '-'} | Ruang: ${it.room}`);
+        const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=70x70&data=${qrData}`;
+        return `
+        <div style="border:1.5px solid #0f172a;border-radius:6px;padding:8px;font-size:10px;break-inside:avoid;display:flex;gap:8px;align-items:center;">
+          <img src="${qrUrl}" alt="QR" style="width:62px;height:62px;flex-shrink:0;" />
+          <div>
+            <div style="font-weight:800;font-size:9px;border-bottom:1px solid #cbd5e1;padding-bottom:3px;margin-bottom:4px;">${escapeHtml(meta.sekolah)}</div>
+            <div style="font-weight:700;font-size:11px;margin-bottom:2px;">${escapeHtml(it.nama)}</div>
+            <div style="font-family:monospace;">Kode: ${escapeHtml(it.kode || '-')}</div>
+            <div style="font-family:monospace;">Reg: ${escapeHtml(it.register || '-')} | Th: ${escapeHtml(it.tahun || '-')}</div>
+            <div style="margin-top:3px;font-weight:700;">Ruang: ${escapeHtml(it.room)} (${escapeHtml(it.kondisi)})</div>
+          </div>
+        </div>
+      `;
+      }).join('');
+      win.document.write(`<!DOCTYPE html><html><head><title>Label Inventaris QR - ${escapeHtml(meta.sekolah)}</title><style>body{font-family:Arial,sans-serif;padding:16px;} .grid{display:grid;grid-template-columns:repeat(${labelCols},1fr);gap:10px;}</style></head><body><div class="grid">${cards}</div><script>setTimeout(()=>window.print(),800);<\/script></body></html>`);
+      win.document.close();
+    }
+
+    function buildRoomPrintSection(roomName, meta) {
+      const list = items.filter(it => it.room === roomName);
+      const total = list.reduce((s, it) => s + (Number(it.harga) || 0), 0);
+      const rows = list.length === 0
+        ? `<tr><td colspan="12" style="text-align:center;color:#64748b;padding:10px;">Belum ada barang di ruangan ini.</td></tr>`
+        : list.map((it, i) => `
+          <tr>
+            <td style="text-align:center;">${i + 1}</td>
+            <td>${escapeHtml(it.nama)}</td>
+            <td>${escapeHtml(it.merk || '-')}</td>
+            <td>${escapeHtml(it.bahan || '-')}</td>
+            <td style="text-align:center;">${escapeHtml(it.tahun || '-')}</td>
+            <td style="font-family:monospace;">${escapeHtml(it.kode || '-')}</td>
+            <td style="font-family:monospace;text-align:center;">${escapeHtml(it.register || '-')}</td>
+            <td style="text-align:right;font-family:monospace;">${(Number(it.harga) || 0).toLocaleString('id-ID')}</td>
+            <td style="text-align:center;">${it.kondisi === 'B' ? 'B' : ''}</td>
+            <td style="text-align:center;">${it.kondisi === 'KB' ? 'KB' : ''}</td>
+            <td style="text-align:center;">${it.kondisi === 'RB' ? 'RB' : ''}</td>
+            <td>${escapeHtml(it.ket || '')}</td>
+          </tr>
+        `).join('');
+      return `
+        <div class="page-block">
+          <h2 style="text-align:center;margin:0;">KARTU INVENTARIS RUANGAN (${escapeHtml(roomName)})</h2>
+          <p style="text-align:center;margin:4px 0 12px;">${escapeHtml(meta.sekolah)} • ${escapeHtml(meta.tanggal)}</p>
+          <table>
+            <thead>
+              <tr><th>No</th><th>Nama Barang</th><th>Merk</th><th>Bahan</th><th>Tahun</th><th>Kode Barang</th><th>Reg</th><th>Harga (Rp)</th><th>B</th><th>KB</th><th>RB</th><th>Ket</th></tr>
+            </thead>
+            <tbody>
+              ${rows}
+              <tr><th colspan="7" style="text-align:right;">TOTAL (${list.length} item)</th><th style="text-align:right;font-family:monospace;">${total.toLocaleString('id-ID')}</th><th colspan="4"></th></tr>
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function printRoomKir() {
+      const filterRoom = document.getElementById('filter-room').value;
+      const targetRoom = filterRoom === 'ALL' ? ROOM_LIST[0] : filterRoom;
+      const meta = getActiveMeta();
+      const win = window.open('', '_blank', 'width=1050,height=700');
+      win.document.write(`<!DOCTYPE html><html><head><title>KIR ${escapeHtml(targetRoom)}</title><style>@page{size:landscape;} body{font-family:Arial,sans-serif;font-size:10px;padding:20px;} table{width:100%;border-collapse:collapse;margin-top:10px;} th,td{border:1px solid #334155;padding:4px 6px;} th{background:#e2e8f0;}</style></head><body>${buildRoomPrintSection(targetRoom, meta)}<script>setTimeout(()=>window.print(),300);<\/script></body></html>`);
+      win.document.close();
+    }
+
+    function printAllRoomsKir() {
+      const meta = getActiveMeta();
+      const sections = ROOM_LIST.map(r => buildRoomPrintSection(r, meta)).join('');
+      const win = window.open('', '_blank', 'width=1050,height=700');
+      win.document.write(`<!DOCTYPE html><html><head><title>Semua KIR Ruangan - ${escapeHtml(meta.sekolah)}</title><style>@page{size:landscape;} body{font-family:Arial,sans-serif;font-size:10px;padding:16px;} .page-block{page-break-after:always;padding-bottom:16px;} .page-block:last-child{page-break-after:auto;} table{width:100%;border-collapse:collapse;margin-top:10px;} th,td{border:1px solid #334155;padding:4px 6px;} th{background:#e2e8f0;}</style></head><body>${sections}<script>setTimeout(()=>window.print(),400);<\/script></body></html>`);
+      win.document.close();
+    }
+
+    async function buildKirWorkbookBuffer(meta, customItems = null, customBaLog = null) {
+      if (!window.ExcelJS) throw new Error('Library ExcelJS belum siap dimuat.');
+
+      const targetItems = customItems !== null ? customItems : items;
+      const targetBaLog = customBaLog !== null ? customBaLog : beritaAcaraLog;
+
+      const workbook = new ExcelJS.Workbook();
+      workbook.creator = meta.sekolah;
+      workbook.created = new Date();
+
+      let kepsekImgId = null;
+      let bendaharaImgId = null;
+      let pemkabLogoId = null;
+      let sekolahLogoId = null;
+      try {
+        if (signatures.kepsek && signatures.kepsek.includes('base64,')) {
+          kepsekImgId = workbook.addImage({ base64: signatures.kepsek.split(',')[1], extension: 'png' });
+        }
+        if (signatures.bendahara && signatures.bendahara.includes('base64,')) {
+          bendaharaImgId = workbook.addImage({ base64: signatures.bendahara.split(',')[1], extension: 'png' });
+        }
+        if (logos.pemkab && logos.pemkab.includes('base64,')) {
+          pemkabLogoId = workbook.addImage({ base64: logos.pemkab.split(',')[1], extension: 'png' });
+        }
+        if (logos.sekolah && logos.sekolah.includes('base64,')) {
+          sekolahLogoId = workbook.addImage({ base64: logos.sekolah.split(',')[1], extension: 'png' });
+        }
+      } catch (e) {
+        console.warn('Gambar PNG gagal disematkan ke Excel:', e);
+      }
+
+      const thinBorder = {
+        top: { style: 'thin', color: { argb: 'FF94A3B8' } },
+        left: { style: 'thin', color: { argb: 'FF94A3B8' } },
+        bottom: { style: 'thin', color: { argb: 'FF94A3B8' } },
+        right: { style: 'thin', color: { argb: 'FF94A3B8' } }
+      };
+
+      // 1. Sheet REKAP
+      const wsRekap = workbook.addWorksheet('REKAP');
+      wsRekap.columns = [{ width: 6 }, { width: 18 }, { width: 14 }, { width: 10 }, { width: 10 }, { width: 10 }, { width: 22 }];
+
+      wsRekap.mergeCells('A1:G1');
+      wsRekap.getCell('A1').value = `REKAPITULASI KARTU INVENTARIS RUANGAN (KIR) - ${meta.sekolah}`;
+      wsRekap.getCell('A1').font = { name: 'Arial', size: 13, bold: true };
+      wsRekap.getCell('A1').alignment = { horizontal: 'center', vertical: 'middle' };
+
+      wsRekap.mergeCells('A2:G2');
+      wsRekap.getCell('A2').value = `PERIODE: ${meta.tanggal.toUpperCase()} | KODE LOKASI: ${meta.kodeLokasi}`;
+      wsRekap.getCell('A2').font = { name: 'Arial', size: 10, italic: true, color: { argb: 'FF475569' } };
+      wsRekap.getCell('A2').alignment = { horizontal: 'center', vertical: 'middle' };
+
+      const rekapHeader = wsRekap.getRow(4);
+      rekapHeader.values = ['No', 'Ruangan', 'Jumlah Item', 'Baik (B)', 'Kurang (KB)', 'Rusak (RB)', 'Total Nilai (Rp)'];
+      rekapHeader.height = 24;
+      for (let c = 1; c <= 7; c++) {
+        const cell = rekapHeader.getCell(c);
+        cell.font = { name: 'Arial', size: 10, bold: true, color: { argb: 'FFFFFFFF' } };
+        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0F172A' } };
+        cell.alignment = { horizontal: 'center', vertical: 'middle' };
+        cell.border = thinBorder;
+      }
+
+      let grandCount = 0, grandB = 0, grandKB = 0, grandRB = 0, grandVal = 0;
+      ROOM_LIST.forEach((roomName, idx) => {
+        const rItems = targetItems.filter(i => i.room === roomName);
+        const cnt = rItems.length;
+        const b = rItems.filter(i => i.kondisi === 'B').length;
+        const kb = rItems.filter(i => i.kondisi === 'KB').length;
+        const rb = rItems.filter(i => i.kondisi === 'RB').length;
+        const val = rItems.reduce((s, i) => s + (Number(i.harga) || 0), 0);
+
+        grandCount += cnt; grandB += b; grandKB += kb; grandRB += rb; grandVal += val;
+        const row = wsRekap.getRow(5 + idx);
+        row.values = [idx + 1, roomName, cnt, b, kb, rb, val];
+        for (let c = 1; c <= 7; c++) {
+          const cell = row.getCell(c);
+          cell.font = { name: 'Arial', size: 10 };
+          cell.border = thinBorder;
+          cell.alignment = { horizontal: c === 2 ? 'left' : (c === 7 ? 'right' : 'center'), vertical: 'middle' };
+          if (c === 7) cell.numFmt = '#,##0';
+        }
+      });
+
+      const totalRow = wsRekap.getRow(5 + ROOM_LIST.length);
+      totalRow.values = ['', 'TOTAL KESELURUHAN', grandCount, grandB, grandKB, grandRB, grandVal];
+      for (let c = 1; c <= 7; c++) {
+        const cell = totalRow.getCell(c);
+        cell.font = { name: 'Arial', size: 10, bold: true };
+        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE2E8F0' } };
+        cell.border = thinBorder;
+        cell.alignment = { horizontal: c === 2 ? 'left' : (c === 7 ? 'right' : 'center'), vertical: 'middle' };
+        if (c === 7) cell.numFmt = '#,##0';
+      }
+
+      const rSigStart = 7 + ROOM_LIST.length;
+      wsRekap.getCell(`B${rSigStart}`).value = 'Mengetahui,';
+      wsRekap.getCell(`B${rSigStart + 1}`).value = meta.kepsekJabatan;
+      if (kepsekImgId !== null) {
+        wsRekap.addImage(kepsekImgId, { tl: { col: 1, row: rSigStart + 1.2 }, ext: { width: 110, height: 48 } });
+      }
+      wsRekap.getCell(`B${rSigStart + 5}`).value = meta.kepsekNama;
+      wsRekap.getCell(`B${rSigStart + 5}`).font = { name: 'Arial', size: 10, bold: true, underline: true };
+      wsRekap.getCell(`B${rSigStart + 6}`).value = `NIP. ${meta.kepsekNip}`;
+
+      wsRekap.getCell(`E${rSigStart}`).value = meta.tanggal;
+      wsRekap.getCell(`E${rSigStart + 1}`).value = meta.bendaharaJabatan;
+      if (bendaharaImgId !== null) {
+        wsRekap.addImage(bendaharaImgId, { tl: { col: 4, row: rSigStart + 1.2 }, ext: { width: 110, height: 48 } });
+      }
+      wsRekap.getCell(`E${rSigStart + 5}`).value = meta.bendaharaNama;
+      wsRekap.getCell(`E${rSigStart + 5}`).font = { name: 'Arial', size: 10, bold: true, underline: true };
+      wsRekap.getCell(`E${rSigStart + 6}`).value = `NIP. ${meta.bendaharaNip}`;
+
+      // 2. Sheet per Ruangan (dengan Baris TOTAL & Blok Tanda Tangan)
+      ROOM_LIST.forEach(roomName => {
+        const ws = workbook.addWorksheet(roomName);
+        ws.columns = [
+          { width: 6 }, { width: 36 }, { width: 18 }, { width: 14 }, { width: 14 },
+          { width: 12 }, { width: 11 }, { width: 20 }, { width: 12 }, { width: 16 },
+          { width: 6 }, { width: 6 }, { width: 6 }, { width: 24 }
+        ];
+
+        ws.mergeCells('A1:N1');
+        ws.getCell('A1').value = 'KARTU INVENTARIS RUANGAN';
+        ws.getCell('A1').font = { name: 'Arial', size: 14, bold: true };
+        ws.getCell('A1').alignment = { horizontal: 'center', vertical: 'middle' };
+
+        const kopRows = [
+          ['KABUPATEN', `: ${meta.kabupaten}`],
+          ['PROVINSI', `: ${meta.provinsi}`],
+          ['UNIT', `: ${meta.unit}`],
+          ['SATUAN KERJA', `: ${meta.sekolah}`],
+          ['RUANGAN', `: ${roomName}`, 'NO. KODE LOKASI', `: ${meta.kodeLokasi}`]
+        ];
+        kopRows.forEach((kr, i) => {
+          const rIdx = 3 + i;
+          ws.mergeCells(`A${rIdx}:B${rIdx}`);
+          ws.getCell(`A${rIdx}`).value = kr[0];
+          ws.getCell(`A${rIdx}`).font = { name: 'Arial', size: 10, bold: true };
+          ws.mergeCells(`C${rIdx}:H${rIdx}`);
+          ws.getCell(`C${rIdx}`).value = kr[1];
+          ws.getCell(`C${rIdx}`).font = { name: 'Arial', size: 10, bold: true };
+          if (kr[2]) {
+            ws.mergeCells(`I${rIdx}:J${rIdx}`);
+            ws.getCell(`I${rIdx}`).value = kr[2];
+            ws.getCell(`I${rIdx}`).font = { name: 'Arial', size: 9, bold: true };
+            ws.mergeCells(`K${rIdx}:N${rIdx}`);
+            ws.getCell(`K${rIdx}`).value = kr[3];
+            ws.getCell(`K${rIdx}`).font = { name: 'Arial', size: 9, bold: true };
+          }
+        });
+
+        const headersTop = [
+          ['A9:A10', 'No.\nUrut'], ['B9:B10', 'Nama Barang /\nJenis Barang'],
+          ['C9:C10', 'Merk / Model'], ['D9:D10', 'No. Seri\nPabrik'],
+          ['E9:E10', 'Ukuran'], ['F9:F10', 'Bahan'],
+          ['G9:G10', 'Tahun\nPembuatan/\nPembelian'], ['H9:H10', 'No. Kode Barang'],
+          ['I9:I10', 'Register'], ['J9:J10', 'Harga Beli/\nPerolehan (Rp)'],
+          ['K9:M9', 'Keadaan Barang'], ['N9:N10', 'Keterangan']
+        ];
+        headersTop.forEach(([range, text]) => {
+          ws.mergeCells(range);
+          ws.getCell(range.split(':')[0]).value = text;
+        });
+        ws.getCell('K10').value = 'B';
+        ws.getCell('L10').value = 'KB';
+        ws.getCell('M10').value = 'RB';
+
+        for (let r = 9; r <= 10; r++) {
+          const row = ws.getRow(r);
+          row.height = r === 9 ? 28 : 18;
+          for (let c = 1; c <= 14; c++) {
+            const cell = row.getCell(c);
+            cell.font = { name: 'Arial', size: 9, bold: true, color: { argb: 'FFFFFFFF' } };
+            cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0F172A' } };
+            cell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+            cell.border = thinBorder;
+          }
+        }
+
+        const numRow = ws.getRow(11);
+        for (let c = 1; c <= 14; c++) {
+          const cell = numRow.getCell(c);
+          cell.value = c;
+          cell.font = { name: 'Arial', size: 8, bold: true, color: { argb: 'FF334155' } };
+          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE2E8F0' } };
+          cell.alignment = { horizontal: 'center', vertical: 'middle' };
+          cell.border = thinBorder;
+        }
+
+        const roomItems = targetItems.filter(i => i.room === roomName);
+        let currentRow = 12;
+        let roomTotal = 0;
+
+        roomItems.forEach((it, idx) => {
+          const harga = Number(it.harga) || 0;
+          roomTotal += harga;
+          const row = ws.getRow(currentRow);
+          row.values = [
+            idx + 1, it.nama, it.merk || '-', it.seri || '-', it.ukuran || '',
+            it.bahan || '', it.tahun || '', it.kode || '', it.register || '', harga,
+            it.kondisi === 'B' ? 'B' : '', it.kondisi === 'KB' ? 'KB' : '', it.kondisi === 'RB' ? 'RB' : '',
+            it.ket || ''
+          ];
+          for (let c = 1; c <= 14; c++) {
+            const cell = row.getCell(c);
+            cell.font = { name: 'Arial', size: 9 };
+            cell.border = thinBorder;
+            cell.alignment = { vertical: 'middle', wrapText: c === 2 || c === 14 };
+            if ([1, 7, 9, 11, 12, 13].includes(c)) cell.alignment.horizontal = 'center';
+            if (c === 10) {
+              cell.numFmt = '#,##0';
+              cell.alignment.horizontal = 'right';
+            }
+          }
+          currentRow++;
+        });
+
+        ws.mergeCells(`A${currentRow}:I${currentRow}`);
+        ws.getCell(`A${currentRow}`).value = `TOTAL ${roomName} (${roomItems.length} item)`;
+        ws.getCell(`A${currentRow}`).alignment = { horizontal: 'right', vertical: 'middle' };
+        ws.getCell(`J${currentRow}`).value = roomTotal;
+        ws.getCell(`J${currentRow}`).numFmt = '#,##0';
+        ws.getCell(`J${currentRow}`).alignment = { horizontal: 'right', vertical: 'middle' };
+        for (let c = 1; c <= 14; c++) {
+          const cell = ws.getRow(currentRow).getCell(c);
+          cell.font = { name: 'Arial', size: 9.5, bold: true };
+          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE2E8F0' } };
+          cell.border = thinBorder;
+        }
+
+        const sigRow = currentRow + 2;
+        ws.getCell(`B${sigRow}`).value = 'Mengetahui,';
+        ws.getCell(`B${sigRow + 1}`).value = meta.kepsekJabatan;
+        if (kepsekImgId !== null) {
+          ws.addImage(kepsekImgId, { tl: { col: 1, row: sigRow + 1.2 }, ext: { width: 110, height: 48 } });
+        }
+        ws.getCell(`B${sigRow + 5}`).value = meta.kepsekNama;
+        ws.getCell(`B${sigRow + 5}`).font = { name: 'Arial', size: 10, bold: true, underline: true };
+        ws.getCell(`B${sigRow + 6}`).value = `NIP. ${meta.kepsekNip}`;
+
+        ws.getCell(`K${sigRow}`).value = meta.tanggal;
+        ws.getCell(`K${sigRow + 1}`).value = meta.bendaharaJabatan;
+        if (bendaharaImgId !== null) {
+          ws.addImage(bendaharaImgId, { tl: { col: 10, row: sigRow + 1.2 }, ext: { width: 110, height: 48 } });
+        }
+        ws.getCell(`K${sigRow + 5}`).value = meta.bendaharaNama;
+        ws.getCell(`K${sigRow + 5}`).font = { name: 'Arial', size: 10, bold: true, underline: true };
+        ws.getCell(`K${sigRow + 6}`).value = `NIP. ${meta.bendaharaNip}`;
+      });
+
+      // 3. Sheet BERITA ACARA (dengan Logo Pemkab & Sekolah + TTD PNG)
+      const wsBa = workbook.addWorksheet('BERITA ACARA');
+      wsBa.columns = [
+        { width: 6 }, { width: 24 }, { width: 18 }, { width: 34 },
+        { width: 20 }, { width: 12 }, { width: 12 }, { width: 10 }, { width: 16 }
+      ];
+      wsBa.getRow(1).height = 20;
+      wsBa.getRow(2).height = 20;
+      wsBa.getRow(3).height = 22;
+      wsBa.getRow(4).height = 18;
+      if (pemkabLogoId !== null) {
+        wsBa.addImage(pemkabLogoId, { tl: { col: 0.2, row: 0.1 }, ext: { width: 60, height: 60 } });
+      }
+      if (sekolahLogoId !== null) {
+        wsBa.addImage(sekolahLogoId, { tl: { col: 8.1, row: 0.1 }, ext: { width: 60, height: 60 } });
+      }
+      wsBa.mergeCells('A1:I1');
+      wsBa.getCell('A1').value = `PEMERINTAH KABUPATEN ${meta.kabupaten}`;
+      wsBa.getCell('A1').font = { name: 'Times New Roman', size: 11, bold: true };
+      wsBa.getCell('A1').alignment = { horizontal: 'center', vertical: 'middle' };
+
+      wsBa.mergeCells('A2:I2');
+      wsBa.getCell('A2').value = meta.unit;
+      wsBa.getCell('A2').font = { name: 'Times New Roman', size: 12, bold: true };
+      wsBa.getCell('A2').alignment = { horizontal: 'center', vertical: 'middle' };
+
+      wsBa.mergeCells('A3:I3');
+      wsBa.getCell('A3').value = meta.sekolah;
+      wsBa.getCell('A3').font = { name: 'Times New Roman', size: 14, bold: true };
+      wsBa.getCell('A3').alignment = { horizontal: 'center', vertical: 'middle' };
+
+      wsBa.mergeCells('A4:I4');
+      wsBa.getCell('A4').value = `Alamat: ${meta.alamat} | NPSN: ${meta.npsn}`;
+      wsBa.getCell('A4').font = { name: 'Times New Roman', size: 9, italic: true, color: { argb: 'FF475569' } };
+      wsBa.getCell('A4').alignment = { horizontal: 'center', vertical: 'middle' };
+      for (let c = 1; c <= 9; c++) {
+        wsBa.getRow(4).getCell(c).border = { bottom: { style: 'double', color: { argb: 'FF0F172A' } } };
+      }
+
+      wsBa.mergeCells('A6:I6');
+      wsBa.getCell('A6').value = 'BERITA ACARA PEMERIKSAAN DAN INVENTARISASI BARANG ASET TETAP';
+      wsBa.getCell('A6').font = { name: 'Times New Roman', size: 12, bold: true, underline: true };
+      wsBa.getCell('A6').alignment = { horizontal: 'center', vertical: 'middle' };
+
+      wsBa.mergeCells('A7:I7');
+      wsBa.getCell('A7').value = `Nomor: ${meta.nomorBa} | Tanggal: ${meta.tanggal}`;
+      wsBa.getCell('A7').font = { name: 'Times New Roman', size: 10, color: { argb: 'FF334155' } };
+      wsBa.getCell('A7').alignment = { horizontal: 'center', vertical: 'middle' };
+
+      wsBa.mergeCells('A9:I9');
+      wsBa.getCell('A9').value = `PIHAK PERTAMA: ${meta.kepsekNama} (NIP. ${meta.kepsekNip}) — ${meta.kepsekJabatan}`;
+      wsBa.getCell('A9').font = { name: 'Times New Roman', size: 10 };
+      wsBa.mergeCells('A10:I10');
+      wsBa.getCell('A10').value = `PIHAK KEDUA: ${meta.bendaharaNama} (NIP. ${meta.bendaharaNip}) — ${meta.bendaharaJabatan}`;
+      wsBa.getCell('A10').font = { name: 'Times New Roman', size: 10 };
+
+      const baHeader = wsBa.getRow(12);
+      baHeader.values = ['No', 'Nomor BA', 'Tanggal', 'Uraian / Nama Barang', 'Kode Barang', 'Register', 'Ruangan', 'Kondisi', 'Nilai (Rp)'];
+      baHeader.height = 24;
+      for (let c = 1; c <= 9; c++) {
+        const cell = baHeader.getCell(c);
+        cell.font = { name: 'Times New Roman', size: 10, bold: true, color: { argb: 'FFFFFFFF' } };
+        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1E293B' } };
+        cell.alignment = { horizontal: 'center', vertical: 'middle' };
+        cell.border = thinBorder;
+      }
+
+      let baRowIdx = 13;
+      let baTotal = 0;
+      if (targetBaLog.length === 0) {
+        wsBa.mergeCells('A13:I13');
+        wsBa.getCell('A13').value = 'Tidak ada catatan mutasi / penghapusan / penambahan manual tambahan pada bulan ini.';
+        wsBa.getCell('A13').alignment = { horizontal: 'center', vertical: 'middle' };
+        wsBa.getCell('A13').font = { name: 'Times New Roman', size: 9.5, italic: true, color: { argb: 'FF64748B' } };
+        for (let c = 1; c <= 9; c++) wsBa.getRow(13).getCell(c).border = thinBorder;
+        baRowIdx = 14;
+      } else {
+        targetBaLog.forEach((b, idx) => {
+          const h = Number(b.harga) || 0;
+          baTotal += h;
+          const row = wsBa.getRow(baRowIdx);
+          row.values = [idx + 1, b.nomor, b.tanggal, b.nama, b.kode, b.register, b.room, b.kondisi, h];
+          for (let c = 1; c <= 9; c++) {
+            const cell = row.getCell(c);
+            cell.font = { name: 'Times New Roman', size: 9.5 };
+            cell.border = thinBorder;
+            cell.alignment = { horizontal: [1, 7, 8].includes(c) ? 'center' : (c === 9 ? 'right' : 'left'), vertical: 'middle' };
+            if (c === 9) cell.numFmt = '#,##0';
+          }
+          baRowIdx++;
+        });
+      }
+
+      wsBa.mergeCells(`A${baRowIdx}:H${baRowIdx}`);
+      wsBa.getCell(`A${baRowIdx}`).value = 'TOTAL NILAI';
+      wsBa.getCell(`A${baRowIdx}`).alignment = { horizontal: 'right', vertical: 'middle' };
+      wsBa.getCell(`I${baRowIdx}`).value = baTotal;
+      wsBa.getCell(`I${baRowIdx}`).numFmt = '#,##0';
+      wsBa.getCell(`I${baRowIdx}`).alignment = { horizontal: 'right', vertical: 'middle' };
+      for (let c = 1; c <= 9; c++) {
+        const cell = wsBa.getRow(baRowIdx).getCell(c);
+        cell.font = { name: 'Times New Roman', size: 9.5, bold: true };
+        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE2E8F0' } };
+        cell.border = thinBorder;
+      }
+
+      const baSigStart = baRowIdx + 2;
+      wsBa.getCell(`B${baSigStart}`).value = 'Mengetahui,';
+      wsBa.getCell(`B${baSigStart + 1}`).value = meta.kepsekJabatan;
+      if (kepsekImgId !== null) {
+        wsBa.addImage(kepsekImgId, { tl: { col: 1, row: baSigStart + 1.2 }, ext: { width: 110, height: 48 } });
+      }
+      wsBa.getCell(`B${baSigStart + 5}`).value = meta.kepsekNama;
+      wsBa.getCell(`B${baSigStart + 5}`).font = { name: 'Times New Roman', size: 10, bold: true, underline: true };
+      wsBa.getCell(`B${baSigStart + 6}`).value = `NIP. ${meta.kepsekNip}`;
+
+      wsBa.getCell(`G${baSigStart}`).value = meta.tanggal;
+      wsBa.getCell(`G${baSigStart + 1}`).value = `Yang Melaksanakan, ${meta.bendaharaJabatan}`;
+      if (bendaharaImgId !== null) {
+        wsBa.addImage(bendaharaImgId, { tl: { col: 6, row: baSigStart + 1.2 }, ext: { width: 110, height: 48 } });
+      }
+      wsBa.getCell(`G${baSigStart + 5}`).value = meta.bendaharaNama;
+      wsBa.getCell(`G${baSigStart + 5}`).font = { name: 'Times New Roman', size: 10, bold: true, underline: true };
+      wsBa.getCell(`G${baSigStart + 6}`).value = `NIP. ${meta.bendaharaNip}`;
+
+      return await workbook.xlsx.writeBuffer();
+    }
+
+    async function exportToExcel() {
+      if (items.length === 0) {
+        showToast('Tidak ada data untuk diekspor. Klik "Muat Data Contoh (KIB 2026)" terlebih dahulu.', 'warning');
+        return;
+      }
+      try {
+        const meta = getActiveMeta();
+        showToast(`Menyusun file ${meta.filename}.xlsx...`, 'info');
+        const buffer = await buildKirWorkbookBuffer(meta);
+        const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${meta.filename}.xlsx`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast(`File "${meta.filename}.xlsx" berhasil diunduh!`, 'success');
+      } catch (err) {
+        console.error(err);
+        showToast('Terjadi kesalahan saat mengekspor file Excel.', 'error');
+      }
+    }
+
+    async function exportAll12MonthsZip() {
+      const hasAnyData = monthlyData.some(m => m.items.length > 0);
+      if (!hasAnyData) {
+        showToast('Tidak ada data pada 12 bulan untuk diekspor.', 'warning');
+        return;
+      }
+      if (!window.JSZip) {
+        showToast('Library JSZip belum siap dimuat.', 'error');
+        return;
+      }
+      const btn = document.getElementById('btn-export-zip');
+      const originalHtml = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML = '<i class="ph-bold ph-spinner animate-spin text-sm"></i> Membuat Paket 12 Bulan...';
+
+      try {
+        saveMonthlyDataToStorage();
+        const zip = new JSZip();
+        const year = parseInt(document.getElementById('quick-tahun').value, 10) || 2026;
+        const kota = document.getElementById('quick-kota').value.trim() || 'Pamekasan';
+
+        for (let m = 0; m < 12; m++) {
+          const tanggal = formatTanggalDokumen(kota, year, m);
+          const filename = `KIR_${BULAN_NAMES[m].toUpperCase()}_${year}`;
+          const meta = getActiveMeta(tanggal, filename, m);
+          const buffer = await buildKirWorkbookBuffer(meta, monthlyData[m].items, monthlyData[m].beritaAcaraLog);
+          zip.file(`${filename}.xlsx`, buffer);
+
+          const monthBaHtml = buildBeritaAcaraHtmlDocument(meta, monthlyData[m].items);
+          zip.file(`BERITA_ACARA_${BULAN_NAMES[m].toUpperCase()}_${year}.html`, monthBaHtml);
+        }
+
+        const baMeta = getActiveMeta(formatTanggalDokumen(kota, year, 11), `BERITA_ACARA_${year}`, 11);
+        const latestItems = monthlyData[11].items.length > 0 ? monthlyData[11].items : items;
+        zip.file(`BERITA_ACARA_TAHUNAN_${year}.html`, buildBeritaAcaraHtmlDocument(baMeta, latestItems));
+
+        const zipBlob = await zip.generateAsync({ type: 'blob' });
+        const url = URL.createObjectURL(zipBlob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `PAKET_KIR_12_BULAN_${year}_SDN_SUMBER_WARU_2.zip`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast(`Paket 12 bulan + Berita Acara (${year}) berhasil diunduh!`, 'success');
+      } catch (err) {
+        console.error(err);
+        showToast('Gagal membuat paket ZIP 12 bulan.', 'error');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = originalHtml;
+      }
+    }
+
+    // Inisialisasi awal
+    loadThemeFromStorage();
+    loadProfileFromStorage();
+    loadRoomsFromStorage();
+    loadLogosFromStorage();
+    loadSignaturesFromStorage();
+    loadSettingsFromStorage();
+    loadMonthlyDataFromStorage();
+    activeMonth = parseInt(document.getElementById('quick-bulan').value, 10) || 0;
+    items = monthlyData[activeMonth].items;
+    beritaAcaraLog = monthlyData[activeMonth].beritaAcaraLog;
+    updateBaEffectivePreview();
+    refreshUI();
+  </script>
+</body>
+</html>
